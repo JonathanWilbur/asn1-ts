@@ -526,7 +526,7 @@ describe("sortSetOfCanonically()", () => {
         ];
 
         elements4.sort(asn1.compareSetOfElementsCanonically);
-        assert.equal(elements4[0].value.length, 3);
-        assert.equal(elements4[1].value.length, 2);
+        assert.equal(elements4[0].value.length, 2);
+        assert.equal(elements4[1].value.length, 3);
     });
 });

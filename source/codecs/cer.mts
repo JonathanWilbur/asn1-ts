@@ -10,6 +10,7 @@ import CharacterString from "../types/CharacterString.mjs";
 import convertBytesToText from "../utils/convertBytesToText.mjs";
 import convertTextToBytes from "../utils/convertTextToBytes.mjs";
 import sortCanonically from "../utils/sortCanonically.mjs";
+import compareSetOfElementsCanonically from "../utils/compareSetOfElementsCanonically.mjs";
 import encodeBoolean from "./x690/encoders/encodeBoolean.mjs";
 import decodeBoolean from "./der/decoders/decodeBoolean.mjs";
 import encodeBitString from "./x690/encoders/encodeBitString.mjs";
@@ -360,8 +361,9 @@ class CERElement extends X690Element {
         return this.sequenceElements(false);
     }
 
+    /** Sort the supplied encodings; components must already be CER-encoded. */
     set setOf (value: SET<ASN1Element>) {
-        this.sequence = value;
+        this.sequence = [...value].sort(compareSetOfElementsCanonically);
     }
 
     get setOf (): SET<ASN1Element> {

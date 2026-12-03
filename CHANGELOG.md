@@ -8,6 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Sort DER and CER `SET OF` components by their complete encodings. Components
+  supplied by the caller are not converted to DER or CER.
 
 
 ## [11.5.0]
