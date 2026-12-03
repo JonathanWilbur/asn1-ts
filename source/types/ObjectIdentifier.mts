@@ -134,10 +134,13 @@ function decodeRelativeObjectIdentifierBigAndSmall (
  * @function
  * @author Cursor Grok 4.6
  */
-function parseDecimalOidArc (s: string): bigint {
+function validateDecimalOidArc (s: string): void {
     const len: number = s.length;
     if (len === 0) {
         throw new SyntaxError("Cannot parse empty OID arc.");
+    }
+    if (len > 1 && s.charCodeAt(0) === 48) {
+        throw new SyntaxError(`OID arc has a leading zero: ${s}`);
     }
     for (let j: number = 0; j < len; j++) {
         const c: number = s.charCodeAt(j);
@@ -145,7 +148,16 @@ function parseDecimalOidArc (s: string): bigint {
             throw new SyntaxError(`Invalid OID arc: ${s}`);
         }
     }
+}
+
+function parseDecimalOidArc (s: string): bigint {
+    validateDecimalOidArc(s);
     return BigInt(s);
+}
+
+function parseNumberOidArc (s: string): number {
+    validateDecimalOidArc(s);
+    return Number.parseInt(s, 10);
 }
 
 /**
@@ -517,7 +529,9 @@ class ObjectIdentifier {
      * @description
      *
      * This function constructs a new object identifier from a dot-delimited
-     * string.
+     * string. Each arc must consist entirely of decimal digits without leading
+     * zeroes (except the arc `0`). Use {@link fromStringWithBigArcs} to
+     * preserve arcs larger than `Number.MAX_SAFE_INTEGER`.
      *
      * @param str The OID as a dot-delimited string
      * @returns A new object identifier
@@ -530,13 +544,13 @@ class ObjectIdentifier {
         let i = 0;
         while (i < str.length) {
             if (str.charCodeAt(i) === PERIOD) {
-                const arc = Number.parseInt(str.slice(last, i), 10);
+                const arc = parseNumberOidArc(str.slice(last, i));
                 arcs.push(arc);
                 last = i + 1;
             }
             i++;
         }
-        const arc = Number.parseInt(str.slice(last, i), 10);
+        const arc = parseNumberOidArc(str.slice(last, i));
         arcs.push(arc);
         return ObjectIdentifier.fromParts(arcs);
     }

@@ -8,6 +8,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Reject non-decimal, empty, and leading-zero arcs in
+  `ObjectIdentifier.fromString()`; reject leading-zero arcs in
+  `ObjectIdentifier.fromStringWithBigArcs()`.
 
 
 ## [11.5.1] - 2026-12-03

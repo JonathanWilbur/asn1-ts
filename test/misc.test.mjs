@@ -255,11 +255,9 @@ describe("ObjectIdentifier.fromStringWithBigArcs", () => {
         assert.deepEqual(fromBig.nodesBigAndSmall, fromBig.nodes);
     });
 
-    it("encodes a leading-zero decimal arc the same as fromString", () => {
-        const fromSmall = asn1.ObjectIdentifier.fromString("2.5.04.3");
-        const fromBig = asn1.ObjectIdentifier.fromStringWithBigArcs("2.5.04.3");
-        assert(asn1.ObjectIdentifier.compare(fromSmall, fromBig));
-        assert.deepEqual(fromBig.nodes, [ 2, 5, 4, 3 ]);
+    it("rejects a leading-zero decimal arc like fromString", () => {
+        assert.throws(() => asn1.ObjectIdentifier.fromString("2.5.04.3"), SyntaxError);
+        assert.throws(() => asn1.ObjectIdentifier.fromStringWithBigArcs("2.5.04.3"), SyntaxError);
     });
 
     it("preserves an 8-byte arc that is not an exact IEEE-754 integer", () => {
