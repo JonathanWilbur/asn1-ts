@@ -8,6 +8,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+
+
+## [11.5.1] - 2026-12-03
+
 - Encode and decode UniversalString using Unicode scalar values, and count
   supplementary characters correctly in size constraints.
 - Encode definite lengths of 127 octets in short form for BER, CER, and DER.
