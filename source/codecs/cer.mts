@@ -856,6 +856,18 @@ class CERElement extends X690Element {
         if (end > bytesLen) {
             throw new errors.ASN1TruncationError("ASN.1 element truncated.", this);
         }
+        // CER, like DER, requires the shortest definite length encoding.
+        if (
+            (numberOfLengthOctets === 1 && length <= 0x7F)
+            || (numberOfLengthOctets > 1 && length <= 0xFF)
+            || (numberOfLengthOctets > 2 && length <= 0xFFFF)
+            || (numberOfLengthOctets > 3 && length <= 0xFFFFFF)
+        ) {
+            throw new errors.ASN1PaddingError(
+                "CER-encoded long-form length encoded on more octets than necessary",
+                this,
+            );
+        }
         this.value = (zeroCopy
             ? bytes.subarray(cursor, end)
             : bytes.slice(cursor, end)) as SingleThreadUint8Array;

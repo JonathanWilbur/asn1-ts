@@ -8,9 +8,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Encode definite lengths of 127 octets in short form for BER, CER, and DER.
+  BER output at this boundary therefore changes from `81 7f` to `7f`.
+- Reject non-minimal definite length encodings when decoding CER.
 - Sort DER and CER `SET OF` components by their complete encodings. Components
   supplied by the caller are not converted to DER or CER.
-
 
 ## [11.5.0]
 

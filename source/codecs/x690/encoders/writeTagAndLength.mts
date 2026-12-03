@@ -1,14 +1,13 @@
 /**
  * Number of octets needed to encode a definite-form X.690 length.
  *
- * Lengths 0–126 use the short form (one octet). Length 127 uses the long form
- * so that this matches the library's historical encoding.
+ * Lengths 0–127 use the short form (one octet).
  *
  * @param {number} len - The number of contents octets.
  * @returns {number} The number of length octets to write.
  */
 export function definiteLengthLength (len: number): number {
-    if (len < 127) {
+    if (len <= 127) {
         return 1;
     }
     if (len <= 0xFF) {
@@ -70,7 +69,7 @@ function writeTagAndLength (
 
     if (indefinite) {
         dest[offset++] = 0x80;
-    } else if (valueLength < 127) {
+    } else if (valueLength <= 127) {
         dest[offset++] = valueLength;
     } else {
         let n: number = 1;
@@ -107,7 +106,7 @@ export function encodeX690Into (
     indefinite: boolean,
 ): number {
     // Fast path: short tag, definite short-form length, primitive contents.
-    if (!indefinite && tagNumber < 31 && valueLength < 127 && !Array.isArray(value)) {
+    if (!indefinite && tagNumber < 31 && valueLength <= 127 && !Array.isArray(value)) {
         dest[offset++] = (tagClass << 6) | (constructed ? 0x20 : 0) | tagNumber;
         dest[offset++] = valueLength;
         if (valueLength === 1) {
