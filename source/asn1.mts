@@ -488,7 +488,7 @@ abstract class ASN1Element implements Byteable, Elementable, Named, Long {
 
     public sizeConstrainedUniversalString (min: number, max?: number): UniversalString {
         const ret: UniversalString = this.universalString;
-        this.validateSize(this.name || "UniversalString", "characters", ret.length, min, max);
+        this.validateSize(this.name || "UniversalString", "characters", Array.from(ret).length, min, max);
         return ret;
     }
 

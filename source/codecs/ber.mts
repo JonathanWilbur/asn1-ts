@@ -13,6 +13,8 @@ import convertTextToBytes from "../utils/convertTextToBytes.mjs";
 import encodeBoolean from "./x690/encoders/encodeBoolean.mjs";
 import decodeBoolean from "./ber/decoders/decodeBoolean.mjs";
 import encodeBitString from "./x690/encoders/encodeBitString.mjs";
+import encodeUniversalString from "./x690/encoders/encodeUniversalString.mjs";
+import decodeUniversalString from "./x690/decoders/decodeUniversalString.mjs";
 import decodeBitString from "./ber/decoders/decodeBitString.mjs";
 import encodeReal from "./x690/encoders/encodeReal.mjs";
 import decodeReal from "./ber/decoders/decodeReal.mjs";
@@ -402,36 +404,11 @@ class BERElement extends X690Element {
     }
 
     set universalString (value: UniversalString) {
-        const buf = new Uint8Array(value.length << 2);
-        for (let i: number = 0; i < value.length; i++) {
-            buf[(i << 2)]      = value.charCodeAt(i) >>> 24;
-            buf[(i << 2) + 1]  = value.charCodeAt(i) >>> 16;
-            buf[(i << 2) + 2]  = value.charCodeAt(i) >>> 8;
-            buf[(i << 2) + 3]  = value.charCodeAt(i);
-        }
-        this.value = buf;
+        this.value = encodeUniversalString(value, this);
     }
 
-    /** NOTE:
-     * This might not decode anything above 0xFFFF, because JavaScript
-     * natively uses either UCS-2 or UTF-16. If it uses UTF-16 (which
-     * most do), it might work, but UCS-2 will definitely not work.
-     */
     get universalString (): UniversalString {
-        const valueBytes: Uint8Array = this.deconstruct("UniversalString");
-        if (valueBytes.length % 4) {
-            throw new errors.ASN1Error("UniversalString encoded on non-mulitple of four bytes.", this);
-        }
-        let ret: string = "";
-        for (let i: number = 0; i < valueBytes.length; i += 4) {
-            ret += String.fromCharCode(
-                (valueBytes[i + 0] << 24)
-                + (valueBytes[i + 1] << 16)
-                + (valueBytes[i + 2] <<  8)
-                + (valueBytes[i + 3] <<  0),
-            );
-        }
-        return ret;
+        return decodeUniversalString(this.deconstruct("UniversalString"), this);
     }
 
     set bmpString (value: BMPString) {
