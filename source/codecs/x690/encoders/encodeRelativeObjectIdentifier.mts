@@ -27,6 +27,28 @@ function encodedArcLength (arc: number): number {
     return n;
 }
 
+export function encodedBigArcLength (arc: bigint): number {
+    if (arc < 0x80n) {
+        return 1;
+    }
+    if (arc < 0x4000n) {
+        return 2;
+    }
+    if (arc < 0x200000n) {
+        return 3;
+    }
+    if (arc < 0x10000000n) {
+        return 4;
+    }
+    let n: number = 1;
+    let v: bigint = arc;
+    while (v >= 0x80n) {
+        n++;
+        v >>= 7n;
+    }
+    return n;
+}
+
 function encodedArcsLength (value: ArrayLike<number>, start: number, end: number): number {
     let byteLen: number = 0;
     for (let a: number = start; a < end; a++) {
@@ -62,6 +84,23 @@ function writeArc (bytes: Uint8Array, o: number, arc: number): number {
         for (let k: number = stack.length - 1; k >= 0; k--) {
             bytes[o++] = stack[k];
         }
+    }
+    return o;
+}
+
+export function writeBigArc (bytes: Uint8Array, o: number, arc: bigint): number {
+    if (arc < 0x80n) {
+        bytes[o++] = Number(arc);
+        return o;
+    }
+    const stack: number[] = [ Number(arc & 0x7Fn) ];
+    let v: bigint = arc >> 7n;
+    while (v > 0n) {
+        stack.push(Number(v & 0x7Fn) | 0x80);
+        v >>= 7n;
+    }
+    for (let k: number = stack.length - 1; k >= 0; k--) {
+        bytes[o++] = stack[k];
     }
     return o;
 }
@@ -127,17 +166,32 @@ function encodeObjectIdentifierFromArcs (
     rest: ArrayLike<number>,
     restStart: number,
 ): SingleThreadUint8Array {
-    const leading: number = (first * 40) + second;
+    // Do not add as numbers first: a safe second arc can make the combined
+    // subidentifier exceed MAX_SAFE_INTEGER and round to a different OID.
+    const bigLeading: bigint | undefined = (
+        Number.isInteger(first)
+        && Number.isInteger(second)
+        && second > Number.MAX_SAFE_INTEGER - (first * 40)
+    ) ? ((BigInt(first) * 40n) + BigInt(second)) : undefined;
+    const leading: number = bigLeading === undefined ? (first * 40) + second : 0;
     const end: number = rest.length;
     const restCount: number = end - restStart;
-    const byteLen: number = encodedArcLength(leading) + encodedArcsLength(rest, restStart, end);
+    const leadingLen: number = bigLeading === undefined
+        ? encodedArcLength(leading)
+        : encodedBigArcLength(bigLeading);
+    if (leadingLen > 8) {
+        throw new errors.ASN1OverflowError("RELATIVE-OID node too large to encode.");
+    }
+    const byteLen: number = leadingLen + encodedArcsLength(rest, restStart, end);
     const bytes: SingleThreadUint8Array = Buffer.allocUnsafe(byteLen);
     if (byteLen === restCount + 1) {
         bytes[0] = leading;
         copyArcs(bytes, 1, rest, restStart, end);
         return bytes;
     }
-    const o: number = writeArc(bytes, 0, leading);
+    const o: number = bigLeading === undefined
+        ? writeArc(bytes, 0, leading)
+        : writeBigArc(bytes, 0, bigLeading);
     writeArcs(bytes, o, rest, restStart, end);
     return bytes;
 }

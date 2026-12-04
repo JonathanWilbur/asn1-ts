@@ -2,6 +2,8 @@ import decodeRelativeObjectIdentifier from "../codecs/x690/decoders/decodeRelati
 import {
     encodeRelativeObjectIdentifierWithPrefix,
     encodeObjectIdentifierFromArcs,
+    encodedBigArcLength,
+    writeBigArc,
 } from "../codecs/x690/encoders/encodeRelativeObjectIdentifier.mjs";
 import { Buffer } from "node:buffer";
 import * as errors from "../errors.mjs";
@@ -158,53 +160,6 @@ function parseDecimalOidArc (s: string): bigint {
 function parseNumberOidArc (s: string): number {
     validateDecimalOidArc(s);
     return Number.parseInt(s, 10);
-}
-
-/**
- * @function
- * @author Cursor Grok 4.6
- */
-function encodedBigArcLength (arc: bigint): number {
-    if (arc < 0x80n) {
-        return 1;
-    }
-    if (arc < 0x4000n) {
-        return 2;
-    }
-    if (arc < 0x200000n) {
-        return 3;
-    }
-    if (arc < 0x10000000n) {
-        return 4;
-    }
-    let n: number = 1;
-    let v: bigint = arc;
-    while (v >= 0x80n) {
-        n++;
-        v >>= 7n;
-    }
-    return n;
-}
-
-/**
- * @function
- * @author Cursor Grok 4.6
- */
-function writeBigArc (bytes: Uint8Array, o: number, arc: bigint): number {
-    if (arc < 0x80n) {
-        bytes[o++] = Number(arc);
-        return o;
-    }
-    const stack: number[] = [ Number(arc & 0x7Fn) ];
-    let v: bigint = arc >> 7n;
-    while (v > 0n) {
-        stack.push(Number(v & 0x7Fn) | 0x80);
-        v >>= 7n;
-    }
-    for (let k: number = stack.length - 1; k >= 0; k--) {
-        bytes[o++] = stack[k];
-    }
-    return o;
 }
 
 /**

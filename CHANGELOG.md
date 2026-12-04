@@ -10,6 +10,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
 
+## [11.5.3] - 2026-12-04
+
+- Preserve precision when combining the first two `OBJECT IDENTIFIER` arcs.
+  - There are no real OID arcs that would actually invoke this code path.
+    This is basically just to correctly handle malicious input, but I don't
+    think it's really even a security issue.
+
 ## [11.5.2] - 2026-12-03
 
 - Reject non-decimal, empty, and leading-zero arcs in
