@@ -9,7 +9,7 @@ import X690Element from "../x690.mjs";
 import CharacterString from "../types/CharacterString.mjs";
 import convertBytesToText from "../utils/convertBytesToText.mjs";
 import convertTextToBytes from "../utils/convertTextToBytes.mjs";
-import sortCanonically from "../utils/sortCanonically.mjs";
+import sortSetComponentsCanonically from "../utils/sortSetComponentsCanonically.mjs";
 import compareSetOfElementsCanonically from "../utils/compareSetOfElementsCanonically.mjs";
 import encodeBoolean from "./x690/encoders/encodeBoolean.mjs";
 import decodeBoolean from "./der/decoders/decodeBoolean.mjs";
@@ -345,7 +345,7 @@ class CERElement extends X690Element {
     }
 
     set set (value: SET<ASN1Element>) {
-        sortCanonically(value);
+        sortSetComponentsCanonically(value);
         this.sequence = value;
     }
 

@@ -8,6 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Sort DER and CER SET components by tag class and number, ignoring the
+  primitive/constructed bit.
 - Enforce CER constructed-length and string-fragmentation rules when decoding.
 - Require a separate end-of-contents marker for each indefinite-length BER or
   CER element.
