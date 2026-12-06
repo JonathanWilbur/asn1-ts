@@ -8,6 +8,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Use definite lengths for primitive BER elements even when indefinite lengths
+  are preferred for constructed elements.
+- Snapshot constructed contents when first sized or encoded, so later changes
+  to the original child elements cannot invalidate their parent's length.
 
 
 ## [11.5.3] - 2026-12-04

@@ -125,7 +125,6 @@ class DERElement extends X690Element {
     static override readonly brand: symbol = DER_ELEMENT_BRAND;
 
     private _value: SingleThreadUint8Array | ASN1Element[] = new Uint8Array(0);
-    private _currentValueLength: number | undefined;
 
     /** Get the value octets */
     get value (): SingleThreadUint8Array {
@@ -139,13 +138,11 @@ class DERElement extends X690Element {
 
     /** Set the value octets */
     set value (v: SingleThreadUint8Array) {
-        this._currentValueLength = v.length;
         this._value = v;
     }
 
     /** Make this element constructed from other elements */
     public construct (els: ASN1Element[]): void {
-        this._currentValueLength = undefined;
         this._value = els;
     }
 
@@ -248,6 +245,9 @@ class DERElement extends X690Element {
     /**
      * Decode this element's constructed contents as a SEQUENCE of elements.
      * @param zeroCopy If true, child `value` buffers alias this element's value.
+     * Before contents are snapshotted, returns the supplied child array.
+     * Afterward, returns decoded children; modifying them only affects the
+     * parent when `zeroCopy` aliases the parent contents.
      */
     public sequenceElements (zeroCopy: boolean = false): SEQUENCE<ASN1Element> {
         if (this.construction !== ASN1Construction.constructed) {
@@ -648,7 +648,6 @@ class DERElement extends X690Element {
      */
     set inner (value: ASN1Element) {
         this.construction = ASN1Construction.constructed;
-        this._currentValueLength = undefined;
         this._value = [ value ];
     }
 
@@ -807,6 +806,7 @@ class DERElement extends X690Element {
      * @returns The offset immediately after the last written octet.
      */
     public encodeInto (destination: Uint8Array, offset: number = 0): number {
+        const valueLength: number = this.valueLength();
         return encodeX690Into(
             destination,
             offset,
@@ -814,7 +814,7 @@ class DERElement extends X690Element {
             this.construction === ASN1Construction.constructed,
             this.tagNumber,
             this._value,
-            this.valueLength(),
+            valueLength,
             false,
         );
     }
@@ -865,19 +865,7 @@ class DERElement extends X690Element {
 
     /** Get the length of the value octets. */
     public valueLength(): number {
-        if (this._currentValueLength !== undefined) {
-            return this._currentValueLength;
-        }
-        if (!Array.isArray(this._value)) {
-            return this._value.length;
-        }
-        let len = 0;
-        // For loop because it is most performant.
-        for (let i = 0; i < this._value.length; i++) {
-            len += this._value[i].tlvLength();
-        }
-        this._currentValueLength = len;
-        return len;
+        return this.value.length;
     }
 
     /** Get the total length of the element when fully serialized. */

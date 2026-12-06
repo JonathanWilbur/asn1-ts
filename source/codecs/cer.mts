@@ -168,7 +168,6 @@ class CERElement extends X690Element {
     static override readonly brand: symbol = CER_ELEMENT_BRAND;
 
     private _value: SingleThreadUint8Array | ASN1Element[] = new Uint8Array(0);
-    private _currentValueLength: number | undefined;
     get value (): SingleThreadUint8Array {
         if (this._value instanceof Uint8Array) {
             return this._value;
@@ -178,12 +177,10 @@ class CERElement extends X690Element {
         return bytes;
     }
     set value (v: SingleThreadUint8Array) {
-        this._currentValueLength = v.length;
         this._value = v;
     }
 
     public construct (els: ASN1Element[]): void {
-        this._currentValueLength = undefined;
         this._value = els;
     }
 
@@ -322,6 +319,9 @@ class CERElement extends X690Element {
     /**
      * Decode this element's constructed contents as a SEQUENCE of elements.
      * @param zeroCopy If true, child `value` buffers alias this element's value.
+     * Before contents are snapshotted, returns the supplied child array.
+     * Afterward, returns decoded children; modifying them only affects the
+     * parent when `zeroCopy` aliases the parent contents.
      */
     public sequenceElements (zeroCopy: boolean = false): SEQUENCE<ASN1Element> {
         if (this.construction !== ASN1Construction.constructed) {
@@ -684,7 +684,6 @@ class CERElement extends X690Element {
 
     set inner (value: ASN1Element) {
         this.construction = ASN1Construction.constructed;
-        this._currentValueLength = undefined;
         this._value = [ value ];
     }
 
@@ -874,6 +873,7 @@ class CERElement extends X690Element {
      */
     public encodeInto (destination: Uint8Array, offset: number = 0): number {
         const constructed: boolean = this.construction === ASN1Construction.constructed;
+        const valueLength: number = this.valueLength();
         return encodeX690Into(
             destination,
             offset,
@@ -881,7 +881,7 @@ class CERElement extends X690Element {
             constructed,
             this.tagNumber,
             this._value,
-            this.valueLength(),
+            valueLength,
             constructed,
         );
     }
@@ -984,19 +984,7 @@ class CERElement extends X690Element {
     }
 
     public valueLength(): number {
-        if (this._currentValueLength !== undefined) {
-            return this._currentValueLength;
-        }
-        if (!Array.isArray(this._value)) {
-            return this._value.length;
-        }
-        let len = 0;
-        // For loop because it is most performant.
-        for (let i = 0; i < this._value.length; i++) {
-            len += this._value[i].tlvLength();
-        }
-        this._currentValueLength = len;
-        return len;
+        return this.value.length;
     }
 
     public tlvLength(): number {

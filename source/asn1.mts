@@ -179,6 +179,12 @@ abstract class ASN1Element implements Byteable, Elementable, Named, Long {
     abstract set value (v: Uint8Array);
     /**
      * Construct this element from an array of ASN1Element children.
+     *
+     * BER, CER, and DER elements retain the children until their contents are
+     * first needed, for example by `valueLength()`, `tlvLength()`, `value`, or
+     * serialization. At that point the encoded contents are snapshotted.
+     * Subsequent changes to the original children or array do not change this
+     * element; assign its contents again to replace the snapshot.
      * @param {ASN1Element[]} els - The child elements.
      * @abstract
      */

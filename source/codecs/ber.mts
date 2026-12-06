@@ -150,10 +150,19 @@ class BERElement extends X690Element {
      */
     static override readonly brand: symbol = BER_ELEMENT_BRAND;
 
+    /**
+     * Preferred length form for constructed elements; primitive elements are
+     * always definite. Changing this after contents have been snapshotted
+     * affects the outer element, not the stored child encodings.
+     */
     public static lengthEncodingPreference: LengthEncodingPreference = LengthEncodingPreference.definite;
 
     private _value: SingleThreadUint8Array | ASN1Element[] = new Uint8Array(0);
-    private _currentValueLength: number | undefined;
+
+    private get useIndefiniteLength (): boolean {
+        return this.construction === ASN1Construction.constructed
+            && BERElement.lengthEncodingPreference === LengthEncodingPreference.indefinite;
+    }
 
     /** Get the value octets */
     get value (): SingleThreadUint8Array {
@@ -167,13 +176,11 @@ class BERElement extends X690Element {
 
     /** Set the value octets */
     set value (v: SingleThreadUint8Array) {
-        this._currentValueLength = v.length;
         this._value = v;
     }
 
     /** Make this element constructed from other elements */
     public construct (els: ASN1Element[]): void {
-        this._currentValueLength = undefined;
         this._value = els;
     }
 
@@ -262,6 +269,9 @@ class BERElement extends X690Element {
     /**
      * Decode this element's constructed contents as a SEQUENCE of elements.
      * @param zeroCopy If true, child `value` buffers alias this element's value.
+     * Before contents are snapshotted, returns the supplied child array.
+     * Afterward, returns decoded children; modifying them only affects the
+     * parent when `zeroCopy` aliases the parent contents.
      */
     public sequenceElements (zeroCopy: boolean = false): SEQUENCE<ASN1Element> {
         if (this.construction !== ASN1Construction.constructed) {
@@ -634,7 +644,6 @@ class BERElement extends X690Element {
      */
     set inner (value: ASN1Element) {
         this.construction = ASN1Construction.constructed;
-        this._currentValueLength = undefined;
         this._value = [ value ];
     }
 
@@ -789,7 +798,7 @@ class BERElement extends X690Element {
 
     /** Get the length of the length octets. */
     public lengthLength(valueLength?: number): number {
-        if (BERElement.lengthEncodingPreference === LengthEncodingPreference.indefinite) {
+        if (this.useIndefiniteLength) {
             return 1;
         }
         return definiteLengthLength(valueLength ?? this.valueLength());
@@ -797,26 +806,12 @@ class BERElement extends X690Element {
 
     /** Get the length of the content octets. */
     public valueLength(): number {
-        if (this._currentValueLength !== undefined) {
-            return this._currentValueLength;
-        }
-        if (!Array.isArray(this._value)) {
-            return this._value.length;
-        }
-        let len = 0;
-        // For loop because it is most performant.
-        for (let i = 0; i < this._value.length; i++) {
-            len += this._value[i].tlvLength();
-        }
-        this._currentValueLength = len;
-        return len;
+        return this.value.length;
     }
 
     /** Get the total length of the element when fully serialized. */
     public tlvLength(): number {
-        const eoc_bytes = (BERElement.lengthEncodingPreference === LengthEncodingPreference.indefinite)
-            ? 2
-            : 0;
+        const eoc_bytes = this.useIndefiniteLength ? 2 : 0;
         const value_len = this.valueLength();
         return (
             this.tagLength()
@@ -828,9 +823,9 @@ class BERElement extends X690Element {
 
     /** Get the tag and length bytes of the element. */
     public tagAndLengthBytes (): SingleThreadUint8Array {
-        const indefinite: boolean = BERElement.lengthEncodingPreference === LengthEncodingPreference.indefinite;
+        const indefinite: boolean = this.useIndefiniteLength;
         const valueLen: number = this.valueLength();
-        const constructedIdent: boolean = indefinite || (this.construction === ASN1Construction.constructed);
+        const constructedIdent: boolean = this.construction === ASN1Construction.constructed;
         const ret = new Uint8Array(this.tagLength() + this.lengthLength(valueLen));
         writeTagAndLength(
             ret,
@@ -850,15 +845,16 @@ class BERElement extends X690Element {
      * @returns The offset immediately after the last written octet.
      */
     public encodeInto (destination: Uint8Array, offset: number = 0): number {
-        const indefinite: boolean = BERElement.lengthEncodingPreference === LengthEncodingPreference.indefinite;
+        const indefinite: boolean = this.useIndefiniteLength;
+        const valueLength: number = this.valueLength();
         return encodeX690Into(
             destination,
             offset,
             this.tagClass,
-            indefinite || (this.construction === ASN1Construction.constructed),
+            this.construction === ASN1Construction.constructed,
             this.tagNumber,
             this._value,
-            this.valueLength(),
+            valueLength,
             indefinite,
         );
     }
@@ -877,7 +873,7 @@ class BERElement extends X690Element {
         } else {
             into.push(this._value);
         }
-        if (BERElement.lengthEncodingPreference === LengthEncodingPreference.indefinite) {
+        if (this.useIndefiniteLength) {
             into.push(new Uint8Array(2));
         }
     }
