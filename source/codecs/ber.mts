@@ -684,6 +684,9 @@ class BERElement extends X690Element {
         if ((first & 0x1F) !== 0x1F) {
             this.tagNumber = first & 0x1F;
         } else {
+            if (cursor >= bytesLen - 1) {
+                throw new errors.ASN1TruncationError("ASN.1 tag number or length appears to have been truncated.", this);
+            }
             /* NOTE:
                 Section 8.1.2.4.2, point C of the International
                 Telecommunications Union's X.690 specification says:
@@ -714,6 +717,9 @@ class BERElement extends X690Element {
             for (let i: number = 1; i < cursor; i++) {
                 this.tagNumber <<= 7;
                 this.tagNumber |= (bytes[i] & 0x7F);
+            }
+            if (this.tagNumber < 31) {
+                throw new errors.ASN1Error("ASN.1 tag number could have been encoded in short form.", this);
             }
         }
 
@@ -772,24 +778,23 @@ class BERElement extends X690Element {
             throw new errors.ASN1UndefinedError("Length byte with undefined meaning encountered.", this);
         }
         // Definite Long
-        if (numberOfLengthOctets > 4) {
-            throw new errors.ASN1OverflowError(`Element length too long to decode to an integer. Content octets occupied ${numberOfLengthOctets} bytes.`, this);
-        }
         if (cursor + numberOfLengthOctets >= bytesLen) {
             throw new errors.ASN1TruncationError("Element length bytes appear to have been truncated.", this);
         }
         cursor++;
         let length: number = 0;
         for (let i: number = 0; i < numberOfLengthOctets; i++) {
-            length = (length << 8) | bytes[cursor++];
+            // BER allows any number of leading zeroes in a long-form length.
+            // Avoid bitwise operators, which truncate to signed 32-bit values.
+            length = (length * 256) + bytes[cursor++];
+            if (!Number.isSafeInteger(length)) {
+                throw new errors.ASN1OverflowError("ASN.1 element length exceeds the safe integer range.", this);
+            }
         }
-        const end: number = cursor + length;
-        if (end < cursor) { // This catches an overflow.
-            throw new errors.ASN1OverflowError("ASN.1 element too large.", this);
-        }
-        if (end > bytesLen) {
+        if (length > bytesLen - cursor) {
             throw new errors.ASN1TruncationError("ASN.1 element truncated.", this);
         }
+        const end: number = cursor + length;
         this.value = (zeroCopy
             ? bytes.subarray(cursor, end)
             : bytes.slice(cursor, end)) as SingleThreadUint8Array;

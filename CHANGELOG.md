@@ -8,6 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Accept BER long-form lengths with redundant leading zeroes, and reject
+  high-tag-number encodings of tags below 31.
 - Use definite lengths for primitive BER elements even when indefinite lengths
   are preferred for constructed elements.
 - Snapshot constructed contents when first sized or encoded, so later changes

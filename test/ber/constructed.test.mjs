@@ -288,14 +288,15 @@ describe("Basic Encoding Rules", () => {
         assert.deepEqual(outerElement.inner.objectIdentifier.nodes, [ 1, 5, 7 ]);
     });
 
-    it("decodes non short tag number", () => {
+    it("decodes a high-tag-number identifier", () => {
         const data = new Uint8Array([
-            0x1F, 0x04, 0x03, 0x01, 0x02, 0x03,
+            0x1F, 0x1F, 0x03, 0x01, 0x02, 0x03,
         ]);
 
         const element = new asn1.BERElement();
         element.fromBytes(data);
-        assert.deepEqual(element.octetString, new Uint8Array([
+        assert.equal(element.tagNumber, 31);
+        assert.deepEqual(element.value, new Uint8Array([
             0x01, 0x02, 0x03,
         ]));
     });
