@@ -97,6 +97,7 @@ function concatenateBitStringFragments (fragments: Uint8Array[], el: ASN1Element
         throw new errors.ASN1Error("CER constructed BIT STRING must contain at least one fragment.", el);
     }
     const pieces: Uint8Array[] = new Array(fragments.length + 1);
+    let contentsLength: number = 1; // The combined unused-bits octet.
     for (let i = 0; i < fragments.length; i++) {
         const fragment = fragments[i];
         const last: boolean = (i === fragments.length - 1);
@@ -106,6 +107,9 @@ function concatenateBitStringFragments (fragments: Uint8Array[], el: ASN1Element
                     "The last fragment of a CER constructed BIT STRING must have between 1 and 1000 contents octets.",
                     el,
                 );
+            }
+            if (fragment[0] > 7 || (fragment.length === 1 && fragment[0] !== 0)) {
+                throw new errors.ASN1Error("The last BIT STRING fragment has an invalid unused-bits count.", el);
             }
         } else if (fragment.length !== CER_STRING_FRAGMENT_SIZE) {
             throw new errors.ASN1Error(
@@ -119,9 +123,16 @@ function concatenateBitStringFragments (fragments: Uint8Array[], el: ASN1Element
             );
         }
         pieces[i + 1] = fragment.subarray(1);
+        contentsLength += fragment.length - 1;
+    }
+    if (contentsLength <= CER_STRING_FRAGMENT_SIZE) {
+        throw new errors.ASN1ConstructionError(
+            "CER BIT STRING with at most 1000 contents octets must be primitive.",
+            el,
+        );
     }
     pieces[0] = fragments[fragments.length - 1].subarray(0, 1);
-    return Buffer.concat(pieces);
+    return Buffer.concat(pieces, contentsLength);
 }
 
 /**
@@ -762,6 +773,9 @@ class CERElement extends X690Element {
         // Length
         const lengthByte: number = bytes[cursor];
         if ((lengthByte & 0x80) === 0) { // Definite Short (common case)
+            if (this.construction === ASN1Construction.constructed) {
+                throw new errors.ASN1ConstructionError("CER constructed elements must use indefinite length.", this);
+            }
             const length: number = lengthByte;
             cursor++;
             const end: number = cursor + length;
@@ -810,6 +824,9 @@ class CERElement extends X690Element {
 
         if (numberOfLengthOctets === 0x7F) { // Reserved
             throw new errors.ASN1UndefinedError("Length byte with undefined meaning encountered.", this);
+        }
+        if (this.construction === ASN1Construction.constructed) {
+            throw new errors.ASN1ConstructionError("CER constructed elements must use indefinite length.", this);
         }
         // Definite Long
         if (numberOfLengthOctets > 4) {
@@ -922,13 +939,22 @@ class CERElement extends X690Element {
         dataType: string,
         fragmentTagNumber: number = ASN1UniversalType.octetString,
     ): SingleThreadUint8Array {
+        const label = dataType || "string";
         if (this.construction === ASN1Construction.primitive) {
-            return new Uint8Array(this.value); // Clones it.
+            const value = this.value;
+            if (value.length > CER_STRING_FRAGMENT_SIZE) {
+                throw new errors.ASN1ConstructionError(
+                    `CER ${label} with more than 1000 contents octets must be constructed.`,
+                    this,
+                );
+            }
+            return new Uint8Array(value); // Clones it.
         } else {
             if ((this.recursionCount + 1) > CERElement.nestingRecursionLimit) throw new errors.ASN1RecursionError();
             const substrings: ASN1Element[] = this.sequence;
             const appendy: Uint8Array[] = new Array(substrings.length);
             const isBitString: boolean = (fragmentTagNumber === ASN1UniversalType.bitString);
+            let contentsLength: number = 0;
             for (let i: number = 0; i < substrings.length; i++) {
                 const substring = substrings[i];
                 if (substring.tagClass !== ASN1TagClass.universal) {
@@ -942,21 +968,34 @@ class CERElement extends X690Element {
                             : `Invalid tag number in constructed ${dataType}. Must be 4 (OCTET STRING).`,
                         this);
                 }
-                if (isBitString) {
-                    if (substring.construction !== ASN1Construction.primitive) {
-                        throw new errors.ASN1ConstructionError(
-                            "CER constructed BIT STRING fragments must be primitively encoded.", this);
-                    }
-                    appendy[i] = substring.value;
-                } else {
-                    substring.recursionCount = (this.recursionCount + 1);
-                    appendy[i] = substring.deconstruct(dataType, fragmentTagNumber);
+                if (substring.construction !== ASN1Construction.primitive) {
+                    throw new errors.ASN1ConstructionError(
+                        `CER constructed ${label} fragments must be primitively encoded.`, this);
                 }
+                const fragment = substring.value;
+                if (!isBitString) {
+                    const last: boolean = i === substrings.length - 1;
+                    if (
+                        (!last && fragment.length !== CER_STRING_FRAGMENT_SIZE)
+                        || (last && (fragment.length < 1 || fragment.length > CER_STRING_FRAGMENT_SIZE))
+                    ) {
+                        throw new errors.ASN1Error(
+                            `Invalid fragment length in CER constructed ${label}.`, this);
+                    }
+                    contentsLength += fragment.length;
+                }
+                appendy[i] = fragment;
             }
             if (isBitString) {
                 return concatenateBitStringFragments(appendy, this);
             }
-            return Buffer.concat(appendy);
+            if (contentsLength <= CER_STRING_FRAGMENT_SIZE) {
+                throw new errors.ASN1ConstructionError(
+                    `CER ${label} with at most 1000 contents octets must be primitive.`,
+                    this,
+                );
+            }
+            return Buffer.concat(appendy, contentsLength);
         }
     }
 

@@ -9,13 +9,20 @@ for (const CodecElement of [ asn1.BERElement, asn1.CERElement ]) {
                 [ 0x30, 0x80, 0x30, 0x80, 0, 0 ],
                 [ 0x30, 0x80, 0x30, 0x80, 0x30, 0x80, 0, 0, 0, 0 ],
                 [ 0x30, 0x80, 0x04, 0x02, 0, 0 ],
-                [ 0x30, 0x80, 0x30, 0x02, 0, 0 ],
             ]) {
                 assert.throws(
                     () => new CodecElement().fromBytes(new Uint8Array(bytes)),
                     asn1.ASN1TruncationError,
                 );
             }
+        });
+
+        it("rejects a definite constructed child followed by a missing outer terminator", () => {
+            const bytes = Uint8Array.of(0x30, 0x80, 0x30, 0x02, 0, 0);
+            const expected = CodecElement === asn1.CERElement
+                ? asn1.ASN1ConstructionError
+                : asn1.ASN1TruncationError;
+            assert.throws(() => new CodecElement().fromBytes(bytes), expected);
         });
 
         it("rejects missing or partial end-of-contents octets", () => {

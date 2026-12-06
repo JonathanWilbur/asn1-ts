@@ -8,6 +8,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Enforce CER constructed-length and string-fragmentation rules when decoding.
+- Require a separate end-of-contents marker for each indefinite-length BER or
+  CER element.
 - Accept BER long-form lengths with redundant leading zeroes, and reject
   high-tag-number encodings of tags below 31.
 - Use definite lengths for primitive BER elements even when indefinite lengths

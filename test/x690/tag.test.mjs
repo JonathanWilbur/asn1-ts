@@ -10,7 +10,10 @@ import { strict as assert } from "node:assert";
     describe(CodecElement.constructor.name, () => {
         it("decodes tag class correctly", () => {
             const el = new CodecElement();
-            el.fromBytes(new Uint8Array([ 0xF0, 0x00 ]));
+            const data = CodecElement === asn1.CERElement
+                ? [ 0xF0, 0x80, 0x00, 0x00 ]
+                : [ 0xF0, 0x00 ];
+            el.fromBytes(new Uint8Array(data));
             assert.equal(el.tagClass, asn1.ASN1TagClass.private);
         });
     });
