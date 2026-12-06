@@ -783,31 +783,29 @@ class CERElement extends X690Element {
                 );
             }
             const startOfValue: number = ++cursor;
-            let sentinel: number = cursor; // Used to track the length of the nested elements.
+            let sentinel: number = cursor;
             while (sentinel < bytesLen) {
+                // End-of-contents is exactly two zero octets at this level.
+                if (bytes[sentinel] === 0x00 && bytes[sentinel + 1] === 0x00) {
+                    this.value = (zeroCopy
+                        ? bytes.subarray(startOfValue, sentinel)
+                        : bytes.slice(startOfValue, sentinel)) as SingleThreadUint8Array;
+                    return sentinel + 2;
+                }
                 const child: CERElement = new CERElement();
                 child.recursionCount = (this.recursionCount + 1);
                 sentinel += child.fromBytes(bytes.subarray(sentinel), zeroCopy);
                 if (
                     child.tagClass === ASN1TagClass.universal
-                    && child.construction === ASN1Construction.primitive
                     && child.tagNumber === ASN1UniversalType.endOfContent
-                    && child.value.length === 0
-                ) break;
-                // Reset after decoding to prevent subsequent deconstructing of
-                // constructed values from being counted against the recursion limit.
-                child.recursionCount = 0;
+                ) {
+                    throw new errors.ASN1Error("Invalid END OF CONTENT encoding.", this);
+                }
             }
-            if (sentinel === bytesLen && (bytes[sentinel - 1] !== 0x00 || bytes[sentinel - 2] !== 0x00)) {
-                throw new errors.ASN1TruncationError(
-                    "No END OF CONTENT element found at the end of indefinite length ASN.1 element.",
-                    this,
-                );
-            }
-            this.value = (zeroCopy
-                ? bytes.subarray(startOfValue, (sentinel - 2))
-                : bytes.slice(startOfValue, (sentinel - 2))) as SingleThreadUint8Array;
-            return sentinel;
+            throw new errors.ASN1TruncationError(
+                "No END OF CONTENT element found at the end of indefinite length ASN.1 element.",
+                this,
+            );
         }
 
         if (numberOfLengthOctets === 0x7F) { // Reserved
