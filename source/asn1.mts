@@ -331,6 +331,21 @@ abstract class ASN1Element implements Byteable, Elementable, Named, Long {
     abstract get sequence (): SEQUENCE<ASN1Element>;
     abstract set set (value: SET<ASN1Element>);
     abstract get set (): SET<ASN1Element>;
+
+    /**
+     * Set SET components using the codec's default ordering, or preserve the
+     * supplied order when `sortComponents` is false. The caller is responsible
+     * for canonical order when sorting is disabled. CER's default tag sort
+     * cannot infer the smallest possible tag of an untagged CHOICE.
+     */
+    public setSetComponents (value: SET<ASN1Element>, sortComponents: boolean = true): void {
+        if (sortComponents) {
+            this.set = value;
+        } else {
+            this.sequence = value;
+        }
+    }
+
     abstract set sequenceOf (value: SEQUENCE<ASN1Element>);
     abstract get sequenceOf (): SEQUENCE<ASN1Element>;
     abstract set setOf (value: SET<ASN1Element>);

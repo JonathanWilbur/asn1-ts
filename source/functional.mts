@@ -1154,13 +1154,23 @@ export const _decodeSequenceCloned: ASN1Decoder<SEQUENCE<ASN1Element>> = (el: AS
  * @summary Encode a `SET` value to an ASN.1 element
  * @param value The `SET` value to encode
  * @param elGetter A function that creates a new ASN.1 element
+ * @param sortComponents If false, preserve the supplied order. The caller is
+ * responsible for canonical order; in CER, the default tag sort cannot infer
+ * the smallest possible tag of an untagged CHOICE.
  * @returns An ASN.1 element containing the encoded `SET`
  * @function
  */
-export const _encodeSet: ASN1Encoder<SET<ASN1Element>>
-= (value: SET<ASN1Element>, elGetter: ASN1Encoder<SET<ASN1Element>>) => {
+export const _encodeSet = (
+    value: SET<ASN1Element>,
+    elGetter: ASN1Encoder<SET<ASN1Element>>,
+    sortComponents: boolean = true,
+): ASN1Element => {
     const el: ASN1Element = elGetter(value, elGetter);
-    el.set = value;
+    if (sortComponents) {
+        el.set = value;
+    } else {
+        el.sequence = value;
+    }
     el.tagClass = ASN1TagClass.universal;
     el.tagNumber = ASN1UniversalType.set;
     return el;

@@ -82,6 +82,42 @@ Mind [CVE-2011-1142](https://nvd.nist.gov/vuln/detail/CVE-2011-1142).
 You just encode any data type like normal, then call `toBytes()`.
 The returned value can be inserted where `CHOICE` goes.
 
+#### `SET` ordering
+
+DER and CER sort SET components by their actual tags by default. This correctly
+orders an untagged CHOICE for DER, whose ordering uses the selected
+alternative's tag (X.690 10.3).
+
+For CER, an untagged CHOICE is instead ordered by the smallest possible tag
+among its alternatives, including nested untagged choices (X.690 9.3). The
+library cannot infer that tag from the encoded element and does **not** handle
+this case automatically. The caller must supply components in canonical CER
+order and disable sorting.
+
+For example, if `choice` is an untagged CHOICE with alternatives `[0]` and
+`[5]`, and `[5]` is selected:
+
+```typescript
+import { ASN1Construction, ASN1TagClass, CERElement } from "asn1-ts";
+
+const other = new CERElement(ASN1TagClass.context, ASN1Construction.primitive, 3);
+other.integer = 2;
+const choice = new CERElement(ASN1TagClass.context, ASN1Construction.primitive, 5);
+choice.integer = 1;
+
+const set = CERElement.fromSet(
+    [ choice, other ], // Caller-supplied CER order.
+    false,             // Do not sort by the selected tags.
+);
+```
+
+Elements also provide `setSetComponents(value, false)`, and the functional
+API provides `_encodeSet(value, elGetter, false)`. These
+options preserve the supplied order without validating it. If used with DER,
+the caller must provide the order of the actual selected tags. BER permits
+any SET order and preserves the supplied order. SET OF ordering is separate and
+is unaffected by this option.
+
 #### `SET OF`
 
 This is encoded the same way that `SET` is encoded.

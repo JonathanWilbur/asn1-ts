@@ -634,14 +634,24 @@ class CERElement extends X690Element {
      * `SET`.
      *
      * @param set The elements (or absence thereof) to encode.
+     * @param sortComponents Sort by actual tags. If false, preserve the
+     * supplied order; the caller is responsible for CER canonical ordering.
      */
-    public static fromSet (set: (CERElement | null | undefined)[]): CERElement {
+    public static fromSet (
+        set: (CERElement | null | undefined)[],
+        sortComponents: boolean = true,
+    ): CERElement {
         const ret: CERElement = new CERElement(
             ASN1TagClass.universal,
             ASN1Construction.constructed,
             ASN1UniversalType.set,
         );
-        ret.set = set.filter((element) => Boolean(element)) as CERElement[];
+        const elements = set.filter((element) => Boolean(element)) as CERElement[];
+        if (sortComponents) {
+            ret.set = elements;
+        } else {
+            ret.sequence = elements;
+        }
         return ret;
     }
 

@@ -578,14 +578,24 @@ class DERElement extends X690Element {
      * `SET`.
      *
      * @param set The elements (or absence thereof) to encode.
+     * @param sortComponents Sort by actual tags. If false, preserve the
+     * supplied order; the caller is responsible for DER canonical ordering.
      */
-    public static fromSet (set: (ASN1Element | null | undefined)[]): DERElement {
+    public static fromSet (
+        set: (ASN1Element | null | undefined)[],
+        sortComponents: boolean = true,
+    ): DERElement {
         const ret: DERElement = new DERElement(
             ASN1TagClass.universal,
             ASN1Construction.constructed,
             ASN1UniversalType.set,
         );
-        ret.set = set.filter((element) => Boolean(element)) as SET<ASN1Element>;
+        const elements = set.filter((element) => Boolean(element)) as SET<ASN1Element>;
+        if (sortComponents) {
+            ret.set = elements;
+        } else {
+            ret.sequence = elements;
+        }
         return ret;
     }
 
