@@ -7,8 +7,8 @@ import {
 } from "../../../values.mjs";
 import convertBytesToText from "../../../utils/convertBytesToText.mjs";
 import type { REAL } from "../../../macros.mjs";
-import decodeUnsignedBigEndianInteger from "../../../utils/decodeUnsignedBigEndianInteger.mjs";
 import decodeSignedBigEndianInteger from "../../../utils/decodeSignedBigEndianInteger.mjs";
+import decodeBinaryReal from "../../../utils/decodeBinaryReal.mjs";
 
 export default
 function decodeReal (value: Uint8Array): REAL {
@@ -61,18 +61,18 @@ function decodeReal (value: Uint8Array): REAL {
         })(value[0] & 0b00001100);
 
         let exponent: number;
-        let mantissa: number;
+        let mantissa: Uint8Array;
         switch (value[0] & 0b00000011) { // Exponent encoding
         case (0b00000000): { // On the following octet
             if (value.length < 3) throw new errors.ASN1TruncationError("Binary-encoded REAL truncated.");
             exponent = decodeSignedBigEndianInteger(value.subarray(1, 2));
-            mantissa = decodeUnsignedBigEndianInteger(value.subarray(2));
+            mantissa = value.subarray(2);
             break;
         }
         case (0b00000001): { // On the following two octets
             if (value.length < 4) throw new errors.ASN1TruncationError("Binary-encoded REAL truncated.");
             exponent = decodeSignedBigEndianInteger(value.subarray(1, 3));
-            mantissa = decodeUnsignedBigEndianInteger(value.subarray(3));
+            mantissa = value.subarray(3);
             if (exponent <= 127 && exponent >= -128) {
                 throw new errors.ASN1Error(
                     "DER-encoded binary-encoded REAL could have encoded exponent on fewer octets.",
@@ -91,11 +91,11 @@ function decodeReal (value: Uint8Array): REAL {
             throw new errors.ASN1Error("Impossible binary REAL exponent encoding encountered.");
         }
 
-        if (mantissa !== 0 && !(mantissa % 2)) {
+        if (!(mantissa[mantissa.length - 1] & 1) && mantissa.some((octet) => octet !== 0)) {
             throw new errors.ASN1Error("DER-encoded REAL may not have an even non-zero mantissa.");
         }
 
-        return (sign * mantissa * Math.pow(2, scale) * Math.pow(base, exponent));
+        return decodeBinaryReal(mantissa, exponent, base, scale, sign);
     }
     default: {
         throw new errors.ASN1Error("Impossible REAL format encountered.");

@@ -9,7 +9,7 @@ import {
 } from "../values.mjs";
 import convertBytesToText from "./convertBytesToText.mjs";
 import decodeSignedBigEndianInteger from "../utils/decodeSignedBigEndianInteger.mjs";
-import decodeUnsignedBigEndianInteger from "../utils/decodeUnsignedBigEndianInteger.mjs";
+import decodeBinaryReal from "./decodeBinaryReal.mjs";
 
 /**
  * @summary Decodes an ASN.1 `REAL` value from its X.690 (DER/CER/BER) encoded byte representation
@@ -76,24 +76,24 @@ function decodeX690RealNumber (bytes: Uint8Array): number {
         })(bytes[0] & 0b00001100);
 
         let exponent: number;
-        let mantissa: number;
+        let mantissa: Uint8Array;
         switch (bytes[0] & 0b00000011) { // Exponent encoding
         case (0b00000000): { // On the following octet
             if (bytes.length < 3) throw new errors.ASN1TruncationError("Binary-encoded REAL truncated.");
             exponent = decodeSignedBigEndianInteger(bytes.subarray(1, 2));
-            mantissa = decodeUnsignedBigEndianInteger(bytes.subarray(2));
+            mantissa = bytes.subarray(2);
             break;
         }
         case (0b00000001): { // On the following two octets
             if (bytes.length < 4) throw new errors.ASN1TruncationError("Binary-encoded REAL truncated.");
             exponent = decodeSignedBigEndianInteger(bytes.subarray(1, 3));
-            mantissa = decodeUnsignedBigEndianInteger(bytes.subarray(3));
+            mantissa = bytes.subarray(3);
             break;
         }
         case (0b00000010): { // On the following three octets
             if (bytes.length < 5) throw new errors.ASN1TruncationError("Binary-encoded REAL truncated.");
             exponent = decodeSignedBigEndianInteger(bytes.subarray(1, 4));
-            mantissa = decodeUnsignedBigEndianInteger(bytes.subarray(4));
+            mantissa = bytes.subarray(4);
             break;
         }
         case (0b00000011): { // Complicated.
@@ -103,14 +103,14 @@ function decodeX690RealNumber (bytes: Uint8Array): number {
                 throw new errors.ASN1TruncationError("Binary-encoded REAL truncated.");
             }
             exponent = decodeSignedBigEndianInteger(bytes.subarray(2, (2 + exponentLength)));
-            mantissa = decodeUnsignedBigEndianInteger(bytes.subarray((2 + exponentLength)));
+            mantissa = bytes.subarray((2 + exponentLength));
             break;
         }
         default:
             throw new errors.ASN1Error("Impossible binary REAL exponent encoding encountered.");
         }
 
-        return (sign * mantissa * Math.pow(2, scale) * Math.pow(base, exponent));
+        return decodeBinaryReal(mantissa, exponent, base, scale, sign);
     }
     default:
         throw new errors.ASN1Error("Impossible REAL format encountered.");

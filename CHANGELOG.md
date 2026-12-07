@@ -8,6 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Preserve full binary64 precision and negative zero when encoding and decoding
+  REAL values, including subnormal numbers.
 - Allow callers to preserve the supplied SET component order.
 - Sort DER and CER SET components by tag class and number, ignoring the
   primitive/constructed bit.

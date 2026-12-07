@@ -1,25 +1,24 @@
-const EXPONENT_BITMASK: number = 0b0111_1111_1111_0000_0000_0000_0000_0000;
-
 /**
  * @summary Dissects a JavaScript number into its IEEE 754 sign, exponent, and mantissa components
  * @description
  * Used for ASN.1 `REAL` encoding/decoding.
+ * For a finite value, the magnitude is `mantissa * 2 ** exponent`.
  * @param {number} value - The number to dissect.
  * @returns {Object} The float components.
  * @function
  */
 export default
 function dissectFloat (value: number): { negative: boolean; exponent: number; mantissa: number } {
-    const float: Float64Array = new Float64Array([ value ]);
-    const uints: Uint32Array = new Uint32Array(float.buffer);
-    const exponent: number = (((uints[1] & EXPONENT_BITMASK) >>> 20) - 1023 - 31);
-    const mantissa: number = 0x8000_0000 + ((
-        ((uints[1] & 0x000F_FFFF) << 11)
-        | ((uints[0] & 0xFFE0_0000) >>> 21)
-    ));
+    const bits = new DataView(new ArrayBuffer(8));
+    bits.setFloat64(0, value, false);
+    const high: number = bits.getUint32(0, false);
+    const low: number = bits.getUint32(4, false);
+    const exponentBits: number = (high >>> 20) & 0x7FF;
+    const fraction: number = ((high & 0xFFFFF) * 0x100000000) + low;
+    const subnormal: boolean = exponentBits === 0;
     return {
-        negative: (value < 0),
-        exponent,
-        mantissa,
+        negative: (high >>> 31) !== 0,
+        exponent: subnormal ? -1074 : exponentBits - 1075,
+        mantissa: subnormal ? fraction : 0x10000000000000 + fraction,
     };
 }
