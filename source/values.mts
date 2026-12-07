@@ -194,34 +194,36 @@ export const distinguishedGeneralizedTimeRegex: RegExp = /^(?<year>\d{4})(?<mont
 
 /**
  * Regular expression for ASN.1 NR1 (Numeric Real) values.
+ * The final lookahead prevents `$` from accepting a trailing line terminator.
  * @type {RegExp}
  * @constant
  */
-export const nr1Regex: RegExp = /^ *(\+|-)?\d+$/u;
+export const nr1Regex: RegExp = /^ *[+-]?[0-9]+$(?![\s\S])/u;
 /**
  * Regular expression for ASN.1 NR2 (Numeric Real) values.
  * @type {RegExp}
  * @constant
  */
-export const nr2Regex: RegExp = /^ *(\+|-)?(?:\d+(\.|,)\d*)|(?:\d*(\.|,)\d+)$/u;
+export const nr2Regex: RegExp = /^ *[+-]?(?:[0-9]+[.,][0-9]*|[.,][0-9]+)$(?![\s\S])/u;
 /**
  * Regular expression for ASN.1 NR3 (Numeric Real) values.
+ * ISO 6093 requires a plus sign when the exponent is zero.
  * @type {RegExp}
  * @constant
  */
-export const nr3Regex: RegExp = /^ *(\+|-)?(?:\d+(\.|,)\d*)|(?:\d*(\.|,)\d+)(e|E)(\+|-)?\d+$/u;
+export const nr3Regex: RegExp = /^ *[+-]?(?:[0-9]+[.,][0-9]*|[.,][0-9]+)[eE](?:\+[0-9]+|-?[0-9]*[1-9][0-9]*)$(?![\s\S])/u;
 /**
  * Regular expression for canonical ASN.1 NR3 values.
  * @type {RegExp}
  * @constant
  */
-export const canonicalNR3Regex: RegExp = /^ *-?(?:[1-9]\d*)?[1-9]\.E(?:\+0)|(?:-?[1-9]\d*)$/u;
+export const canonicalNR3Regex: RegExp = /^-?[1-9](?:[0-9]*[1-9])?\.E(?:\+0|-?[1-9][0-9]*)$(?![\s\S])/u;
 /**
  * Regular expression for distinguished ASN.1 NR3 values.
  * @type {RegExp}
  * @constant
  */
-export const distinguishedNR3Regex: RegExp = /^ *-?(?:[1-9]\d*)?[1-9]\.E(?:\+0)|(?:-?[1-9]\d*)$/u;
+export const distinguishedNR3Regex: RegExp = /^-?[1-9](?:[0-9]*[1-9])?\.E(?:\+0|-?[1-9][0-9]*)$(?![\s\S])/u;
 
 /**
  * Canonical ordering of ASN.1 tag classes for sorting or comparison.

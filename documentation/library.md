@@ -166,6 +166,25 @@ element factory. Components must already use the required encoding rules.
 
 This is encoded the same way that `SEQUENCE` is encoded.
 
+#### Base-10 `REAL`
+
+`encodeX690Base10RealNumber()` returns REAL contents octets using JavaScript's
+shortest round-trippable decimal spelling, formatted as canonical NR3. For
+example, `0.1` produces the NR3 marker `03` followed by `1.E-1`.
+
+Pass `{ format: "ber" }` for ordinary decimal notation when JavaScript uses
+it: `1000` produces the NR1 marker `01` followed by `1000`, and `0.1` produces
+the NR2 marker `02` followed by `0.1`. Values JavaScript spells in scientific
+notation use canonical NR3 instead. NR1 and NR2 are valid BER, but not
+canonical CER/DER.
+
+The decimal value round-trips to the same JavaScript number, but may not equal
+the exact mathematical value of its binary64 representation. A receiver that
+retains exact decimal precision can observe that difference. For exact binary64
+preservation, use `encodeX690BinaryRealNumber()` or an element's `real` setter.
+Distinct JavaScript numbers remain distinct: for example, `0.1 + 0.2` retains
+its longer spelling rather than being rounded to `0.3`.
+
 ### Error Handling
 
 At the moment there are only two exceptions: `ASN1Error` and

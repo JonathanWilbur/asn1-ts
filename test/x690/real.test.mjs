@@ -63,7 +63,8 @@ function areFloatsEqual(a, b) {
             assert.equal(regex.test("+1327.00"), true);
             assert.equal(regex.test("  +1327."), true);
             assert.equal(regex.test("   1327."), true);
-            assert.equal(regex.test("0+123,45"), true);
+            // ISO 6093 Table 2 uses a triangle to represent the leading space.
+            assert.equal(regex.test(" +123,45"), true);
             assert.equal(regex.test("  123,45"), true);
             assert.equal(regex.test(" +1237,0"), true);
             assert.equal(regex.test("  1237,0"), true);
