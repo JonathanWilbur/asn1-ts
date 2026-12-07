@@ -14,6 +14,7 @@ export { default as isDotDelimitedOID } from "./isDotDelimitedOID.mjs";
 export { default as isDotDelimitedRelativeOID } from "./isDotDelimitedRelativeOID.mjs";
 export { default as isASN1BinaryString } from "./isASN1BinaryString.mjs";
 export { default as isASN1HexString } from "./isASN1HexString.mjs";
+export { default as isIA5String, type GuaranteedIAString } from "./isIA5String.mjs";
 export { toASN1BinaryString } from "./isASN1BinaryString.mjs";
 export { toASN1HexString } from "./isASN1HexString.mjs";
 export type {
