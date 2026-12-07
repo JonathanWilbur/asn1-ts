@@ -289,7 +289,15 @@ class DERElement extends X690Element {
         return this.sequenceElements(false);
     }
 
-    /** Sort the supplied encodings; components must already be DER-encoded. */
+    /**
+     * Sort complete DER component encodings at assignment. The input array is
+     * copied, but the elements remain shared until this element's contents are
+     * snapshotted. Changing a component or the array returned by `setOf` before
+     * that snapshot can invalidate the order. Reassign `setOf` after changes,
+     * or call `valueLength()` or `toBytes()` to snapshot before mutating them.
+     * The snapshotted bytes remain mutable through `value` or zero-copy views.
+     * Components must already be DER-encoded.
+     */
     set setOf (value: SET<ASN1Element>) {
         this.sequence = [...value].sort(compareSetOfElementsCanonically);
     }

@@ -2373,6 +2373,13 @@ export function _decodeSetOfCloned<T> (decoderGetter: () => (el: ASN1Element) =>
  * @summary Encode a `SET OF` type
  * @description
  * Encodes a `SET OF` type to an ASN.1 element.
+ *
+ * DER and CER sort the encoded components when the SET OF is assigned. Those
+ * elements remain shared until the result's contents are snapshotted. Changing
+ * their tags or contents, or modifying the returned `setOf` array, before that
+ * snapshot can invalidate the order. Reassign `setOf` after changes, or call
+ * `valueLength()` or `toBytes()` before mutating the components.
+ *
  * @param {Function} encoderGetter A function that returns an encoder for the items of the set
  * @param {Function} outerElGetter A function that returns an encoder for the outer element (e.g. `DERElement`)
  * @returns {Function} An encoder function for the `SET OF` as a whole

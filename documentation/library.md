@@ -120,7 +120,47 @@ is unaffected by this option.
 
 #### `SET OF`
 
-This is encoded the same way that `SET` is encoded.
+BER preserves the supplied component order. DER and CER sort `SET OF`
+components by their **complete encodings**, including contents; this differs
+from the tag ordering used for `SET`.
+
+DER and CER sort when `setOf` is assigned. They copy the input array, but not
+the elements. Until the parent's contents are snapshotted, changing a
+component's tag, construction, or contents can invalidate that ordering. This
+includes changing a shared `Uint8Array` in place. Before the snapshot, the
+array returned by the parent's `setOf` getter is also mutable.
+
+For example, if components encoding INTEGER values `1` and `2` are sorted and
+the first is then changed to `3`, serializing before re-sorting can produce
+`[3, 2]` in noncanonical order. To make changes safely, reassign `setOf` to
+sort again before serialization. Alternatively, call `valueLength()` or
+`toBytes()` immediately after assignment to snapshot the sorted contents;
+subsequent changes to the original elements will not affect the parent.
+The snapshot itself is still mutable through the parent's `value`, buffers
+returned by `toBuffers()`, or zero-copy child views. Changing those bytes can
+also invalidate the order.
+
+```typescript
+import { ASN1UniversalType, DERElement } from "asn1-ts";
+
+function integer(value: number): DERElement {
+    const el = new DERElement();
+    el.tagNumber = ASN1UniversalType.integer;
+    el.integer = value;
+    return el;
+}
+
+const one = integer(1);
+const two = integer(2);
+const set = DERElement.fromSetOf([ one, two ]);
+one.integer = 3;          // The stored component order is now stale.
+set.setOf = [ one, two ]; // Re-sort the current values: [2, 3].
+set.valueLength();        // Snapshot the sorted contents.
+one.integer = 4;          // Does not change the parent.
+```
+
+The same rule applies to CER and to `_encodeSetOf()` when it uses a DER or CER
+element factory. Components must already use the required encoding rules.
 
 #### `SEQUENCE OF`
 
