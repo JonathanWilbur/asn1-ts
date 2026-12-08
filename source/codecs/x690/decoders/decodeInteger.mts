@@ -3,8 +3,8 @@ import type { INTEGER } from "../../../macros.mjs";
 import { bufferToInteger } from "../../../utils/bigint.mjs";
 import { Buffer } from "node:buffer";
 
-export default
-function decodeInteger (value: Uint8Array): INTEGER {
+/** Validate INTEGER contents without converting them to a JavaScript integer. */
+export function validateIntegerContents (value: Uint8Array): void {
     if (value.length === 0) {
         throw new errors.ASN1SizeError("INTEGER or ENUMERATED encoded on zero bytes");
     }
@@ -21,5 +21,10 @@ function decodeInteger (value: Uint8Array): INTEGER {
             "Unnecessary padding bytes on INTEGER or ENUMERATED. "
             + `First 16 bytes of the offending value were: 0x${buf.toString("hex")}`);
     }
+}
+
+export default
+function decodeInteger (value: Uint8Array): INTEGER {
+    validateIntegerContents(value);
     return bufferToInteger(value);
 }

@@ -2,7 +2,14 @@ import type { RELATIVE_OID, SingleThreadUint8Array } from "../../../macros.mjs";
 import { Buffer } from "node:buffer";
 import * as errors from "../../../errors.mjs";
 
+function validateArc (arc: number): void {
+    if (!Number.isInteger(arc) || arc < 0) {
+        throw new errors.ASN1Error("OID arcs must be non-negative integers.");
+    }
+}
+
 function encodedArcLength (arc: number): number {
+    validateArc(arc);
     if (arc < 0x80) {
         return 1;
     }
@@ -166,6 +173,8 @@ function encodeObjectIdentifierFromArcs (
     rest: ArrayLike<number>,
     restStart: number,
 ): SingleThreadUint8Array {
+    validateArc(first);
+    validateArc(second);
     // Do not add as numbers first: a safe second arc can make the combined
     // subidentifier exceed MAX_SAFE_INTEGER and round to a different OID.
     const bigLeading: bigint | undefined = (

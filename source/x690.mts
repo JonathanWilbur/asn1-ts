@@ -105,11 +105,18 @@ abstract class X690Element extends ASN1Element {
     }
 
     set enumerated (value: ENUMERATED) {
+        if (value < Number.MIN_SAFE_INTEGER || value > Number.MAX_SAFE_INTEGER) {
+            throw new errors.ASN1OverflowError("ENUMERATED exceeds the safe integer range.", this);
+        }
         this.integer = value;
     }
 
     get enumerated (): ENUMERATED {
-        return Number(this.integer);
+        const value: INTEGER = this.integer;
+        if (value < Number.MIN_SAFE_INTEGER || value > Number.MAX_SAFE_INTEGER) {
+            throw new errors.ASN1OverflowError("ENUMERATED exceeds the safe integer range.", this);
+        }
+        return Number(value);
     }
 
     set relativeObjectIdentifier (value: RELATIVE_OID) {

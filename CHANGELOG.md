@@ -8,6 +8,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Decode constructed BER VisibleString values correctly.
+- Reject truncated RELATIVE-OID arcs and invalid numeric OID arcs.
+- Validate byte-oriented INTEGER encoding and decoding, including CER.
+- Reject ENUMERATED values outside JavaScript's safe integer range.
 - Validate BER REAL representations and enforce canonical CER/DER REAL forms.
 - Make the base-10 REAL helper emit concise NR3 values that round-trip
   JavaScript numbers.

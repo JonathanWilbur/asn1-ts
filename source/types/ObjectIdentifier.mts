@@ -42,7 +42,7 @@ function decodeRelativeObjectIdentifierBigAndSmall (
         if (b0 === 0x80) {
             throw new errors.ASN1PaddingError(`Prohibited padding on ${typeName} node.`);
         }
-        return [];
+        throw new errors.ASN1TruncationError(`${typeName} was truncated.`);
     }
     if (value[len - 1] >= 0x80) {
         throw new errors.ASN1TruncationError(`${typeName} was truncated.`);

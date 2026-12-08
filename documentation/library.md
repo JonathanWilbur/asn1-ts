@@ -185,6 +185,26 @@ preservation, use `encodeX690BinaryRealNumber()` or an element's `real` setter.
 Distinct JavaScript numbers remain distinct: for example, `0.1 + 0.2` retains
 its longer spelling rather than being rounded to `0.3`.
 
+#### `ENUMERATED`
+
+The `enumerated` accessor returns a `number`. Reading or assigning a value
+outside JavaScript's safe integer range throws `ASN1OverflowError` rather than
+silently rounding it. To inspect an existing larger encoding exactly, use the
+element's `integer` getter, which can return a `bigint`.
+
+#### Byte-oriented `INTEGER`
+
+The functional `_encodeBigInt()` and `_decodeBigInt()` helpers work with
+INTEGER contents octets, not OCTET STRING values. The bytes must be nonempty,
+minimally padded two's-complement data. Both helpers copy the bytes, and
+`_decodeBigInt()` rejects constructed values. The encoder produces a
+primitive INTEGER even when using CER.
+
+#### Object identifiers
+
+Use `ObjectIdentifier.fromStringWithBigArcs()` when decimal arcs
+exceed JavaScript's safe integer range and must be preserved exactly.
+
 ### Error Handling
 
 At the moment there are only two exceptions: `ASN1Error` and

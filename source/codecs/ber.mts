@@ -392,7 +392,7 @@ class BERElement extends X690Element {
     }
 
     get visibleString (): VisibleString {
-        return decodeVisibleString(this.value);
+        return decodeVisibleString(this.deconstruct("VisibleString"));
     }
 
     set generalString (value: GeneralString) {

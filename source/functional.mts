@@ -72,7 +72,7 @@ import type {
     SET,
     SET_OF,
 } from "./index.mjs";
-import decodeInteger from "./codecs/x690/decoders/decodeInteger.mjs";
+import decodeInteger, { validateIntegerContents } from "./codecs/x690/decoders/decodeInteger.mjs";
 import encodeInteger from "./codecs/x690/encoders/encodeInteger.mjs";
 
 /*
@@ -2404,13 +2404,12 @@ export function _encodeSetOf<T> (
 }
 
 /**
- * @summary Encode a `bigint` value to an ASN.1 element
+ * @summary Encode INTEGER contents to an ASN.1 element
  * @description
- * Encodes a `bigint` value into an ASN.1 element with the universal tag class and integer tag number.
+ * Encodes nonempty, minimally padded two's-complement INTEGER contents.
+ * The supplied bytes are copied; they are not encoded as an OCTET STRING.
  *
- * An `OCTET STRING` is used to encode the `bigint` value.
- *
- * @param {Uint8Array} value The `bigint` value to encode
+ * @param {Uint8Array} value The INTEGER contents to encode
  * @param {Function} elGetter A function that creates a new ASN.1 element
  * @returns {ASN1Element} The encoded `bigint` value
  * @function
@@ -2419,21 +2418,28 @@ export const _encodeBigInt: ASN1Encoder<OCTET_STRING> = (
     value: OCTET_STRING,
     elGetter: ASN1Encoder<OCTET_STRING>,
 ): ASN1Element => {
+    validateIntegerContents(value);
     const el: ASN1Element = elGetter(value, elGetter);
-    el.octetString = value;
+    el.construction = ASN1Construction.primitive;
+    el.value = new Uint8Array(value);
     el.tagClass = ASN1TagClass.universal;
     el.tagNumber = ASN1UniversalType.integer;
     return el;
 };
 
 /**
- * @summary Decode a `bigint` value from an ASN.1 element
+ * @summary Decode INTEGER contents from an ASN.1 element
  * @description
- * Decodes a `bigint` value from an ASN.1 element.
- * @param {ASN1Element} el The ASN.1 element containing the `bigint` value
- * @returns {Uint8Array} The decoded `bigint` value as a `Uint8Array`
+ * Validates and copies the nonempty, minimally padded two's-complement contents.
+ * @param {ASN1Element} el The ASN.1 element containing the INTEGER value
+ * @returns {Uint8Array} The INTEGER contents
  * @function
  */
 export const _decodeBigInt: ASN1Decoder<OCTET_STRING> = (el: ASN1Element): OCTET_STRING => {
-    return el.octetString;
+    if (el.construction !== ASN1Construction.primitive) {
+        throw new ASN1ConstructionError("INTEGER cannot be constructed.", el);
+    }
+    const value: Uint8Array = el.value;
+    validateIntegerContents(value);
+    return new Uint8Array(value);
 };
