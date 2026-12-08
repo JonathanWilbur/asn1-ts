@@ -434,16 +434,13 @@ function areFloatsEqual(a, b) {
             const test = new Date();
             el.generalizedTime = test;
             let ret = el.generalizedTime;
-            /** NOTE:
-             * You have to compare each member of the Date object individually,
-             * because the methods do not read or write milliseconds.
-             */
             assert.equal(ret.getUTCFullYear(), test.getUTCFullYear());
             assert.equal(ret.getUTCMonth(), test.getUTCMonth());
             assert.equal(ret.getUTCDate(), test.getUTCDate());
             assert.equal(ret.getUTCHours(), test.getUTCHours());
             assert.equal(ret.getUTCMinutes(), test.getUTCMinutes());
             assert.equal(ret.getUTCSeconds(), test.getUTCSeconds());
+            assert.equal(ret.getUTCMilliseconds(), test.getUTCMilliseconds());
 
             el.generalizedTime = new Date(Date.UTC(2018, 11, 31, 22, 33, 44));
             assert.equal(el.utf8String, "20181231223344Z");
