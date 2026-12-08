@@ -1,7 +1,8 @@
 import * as errors from "../../../errors.mjs";
 import validateDateTime from "../../../validators/validateDateTime.mjs";
 import type { GeneralizedTime } from "../../../macros.mjs";
-import { decodeDec2, decodeDec4, decodeFraction } from "../../../utils/asciiDecimal.mjs";
+import { decodeDec2, decodeDec4, decodeFractionMilliseconds } from "../../../utils/asciiDecimal.mjs";
+import { generalizedTimeUTCDate } from "../../x690/decoders/generalizedTimeDate.mjs";
 
 const LABEL = "DER GeneralizedTime";
 
@@ -32,13 +33,12 @@ function decodeGeneralizedTime (value: Uint8Array): GeneralizedTime {
             throw new errors.ASN1Error("Malformed DER GeneralizedTime string: trailing data");
         }
         // Fraction digits are [15, len - 1) because the string ends with Z.
-        const fraction: number = decodeFraction(value, 15, len - 1, LABEL);
-        const milliseconds: number = Math.floor(1000 * fraction);
+        const milliseconds: number = decodeFractionMilliseconds(value, 15, len - 1, 1000, LABEL);
         validateDateTime("GeneralizedTime", year, month, date, hours, minutes, seconds);
-        return new Date(Date.UTC(year, month, date, hours, minutes, seconds, milliseconds));
+        return generalizedTimeUTCDate(year, month, date, hours, minutes, seconds, milliseconds);
     } else if (value[14] !== 0x5A) {
         throw new errors.ASN1Error("Malformed DER GeneralizedTime string: trailing data");
     }
     validateDateTime("GeneralizedTime", year, month, date, hours, minutes, seconds);
-    return new Date(Date.UTC(year, month, date, hours, minutes, seconds));
+    return generalizedTimeUTCDate(year, month, date, hours, minutes, seconds);
 }

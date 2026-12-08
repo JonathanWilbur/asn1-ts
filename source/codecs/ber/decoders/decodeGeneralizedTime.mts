@@ -1,16 +1,17 @@
 import * as errors from "../../../errors.mjs";
 import validateDateTime from "../../../validators/validateDateTime.mjs";
 import type { GeneralizedTime } from "../../../macros.mjs";
-import { decodeDec2, decodeDec4, decodeFraction } from "../../../utils/asciiDecimal.mjs";
+import { decodeDec2, decodeDec4, decodeFractionMilliseconds } from "../../../utils/asciiDecimal.mjs";
+import { generalizedTimeLocalDate, generalizedTimeUTCDate } from "../../x690/decoders/generalizedTimeDate.mjs";
 
 /* All that is required is a date and hour. Not even a timezone is required. */
 const SMALLEST_CORRECT_GENERALIZED_TIME: number = 10;
 const LABEL = "GeneralizedTime";
 
-const enum FractionalUnits {
-    Hours,
-    Minutes,
-    Seconds,
+const enum FractionUnitMilliseconds {
+    Hours = 3_600_000,
+    Minutes = 60_000,
+    Seconds = 1_000,
 }
 
 function isDigit (byte: number | undefined): boolean {
@@ -37,7 +38,7 @@ function decodeGeneralizedTime (value: Uint8Array): GeneralizedTime {
     if (len === 10) {
         // No time zone: assumed to be local.
         validateDateTime("GeneralizedTime", year, month, date, hours, 0, 0);
-        return new Date(year, month, date, hours, 0, 0);
+        return generalizedTimeLocalDate(year, month, date, hours, 0, 0);
     }
     let i: number = 10;
     while (i < len && isDigit(value[i])) {
@@ -46,14 +47,14 @@ function decodeGeneralizedTime (value: Uint8Array): GeneralizedTime {
     let minutes: number = 0;
     let seconds: number = 0;
     let milliseconds: number = 0;
-    let fractionUnits: FractionalUnits = FractionalUnits.Hours;
+    let fractionUnit: FractionUnitMilliseconds = FractionUnitMilliseconds.Hours;
     if (i === 14) {
         minutes = decodeDec2(value, 10, LABEL);
         seconds = decodeDec2(value, 12, LABEL);
-        fractionUnits = FractionalUnits.Seconds;
+        fractionUnit = FractionUnitMilliseconds.Seconds;
     } else if (i === 12) {
         minutes = decodeDec2(value, 10, LABEL);
-        fractionUnits = FractionalUnits.Minutes;
+        fractionUnit = FractionUnitMilliseconds.Minutes;
     } else if (i !== 10) {
         // There was some weird number of digits.
         throw new errors.ASN1Error("Malformed GeneralizedTime string.");
@@ -61,7 +62,7 @@ function decodeGeneralizedTime (value: Uint8Array): GeneralizedTime {
     if (i >= len) {
         // No timezone specified. End of the string.
         validateDateTime("GeneralizedTime", year, month, date, hours, minutes, seconds);
-        return new Date(year, month, date, hours, minutes, seconds);
+        return generalizedTimeLocalDate(year, month, date, hours, minutes, seconds);
     }
     if (isStop(value[i])) {
         i++;
@@ -69,24 +70,33 @@ function decodeGeneralizedTime (value: Uint8Array): GeneralizedTime {
         while (i < len && isDigit(value[i])) {
             i++;
         }
-        const fraction: number = decodeFraction(value, fracStart, i, LABEL);
-        if (fractionUnits === FractionalUnits.Hours) {
-            minutes = Math.floor(60 * fraction);
-            seconds = Math.floor((60 * 60 * fraction) % 60);
-        } else if (fractionUnits === FractionalUnits.Minutes) {
-            seconds = Math.floor(60 * fraction);
-        } else if (fractionUnits === FractionalUnits.Seconds) {
-            milliseconds = Math.floor(1000 * fraction);
+        // The fraction applies to the last time component present.
+        const fractionMilliseconds: number = decodeFractionMilliseconds(value, fracStart, i, fractionUnit, LABEL);
+        switch (fractionUnit) {
+        case FractionUnitMilliseconds.Hours: {
+            minutes = Math.floor(fractionMilliseconds / FractionUnitMilliseconds.Minutes);
+            const remainingMilliseconds = fractionMilliseconds % FractionUnitMilliseconds.Minutes;
+            seconds = Math.floor(remainingMilliseconds / FractionUnitMilliseconds.Seconds);
+            milliseconds = remainingMilliseconds % FractionUnitMilliseconds.Seconds;
+            break;
+        }
+        case FractionUnitMilliseconds.Minutes:
+            seconds = Math.floor(fractionMilliseconds / FractionUnitMilliseconds.Seconds);
+            milliseconds = fractionMilliseconds % FractionUnitMilliseconds.Seconds;
+            break;
+        case FractionUnitMilliseconds.Seconds:
+            milliseconds = fractionMilliseconds;
+            break;
         }
     }
     if (i >= len) {
         // No timezone specified. End of the string.
         validateDateTime("GeneralizedTime", year, month, date, hours, minutes, seconds);
-        return new Date(year, month, date, hours, minutes, seconds, milliseconds);
+        return generalizedTimeLocalDate(year, month, date, hours, minutes, seconds, milliseconds);
     }
     if (value[i] === 0x5A) { // Z
         validateDateTime("GeneralizedTime", year, month, date, hours, minutes, seconds);
-        return new Date(Date.UTC(year, month, date, hours, minutes, seconds, milliseconds));
+        return generalizedTimeUTCDate(year, month, date, hours, minutes, seconds, milliseconds);
     }
     if (value[i] === 0x2B || value[i] === 0x2D) {
         const isPositive: boolean = value[i] === 0x2B;
@@ -110,7 +120,7 @@ function decodeGeneralizedTime (value: Uint8Array): GeneralizedTime {
             throw new errors.ASN1Error("Malformed GeneralizedTime string.");
         }
         // You do not need to validate the offset. -99 hours still makes sense, although it is weird.
-        let epochTimeInMS: number = Date.UTC(year, month, date, hours, minutes, seconds, milliseconds);
+        let epochTimeInMS: number = generalizedTimeUTCDate(year, month, date, hours, minutes, seconds, milliseconds).getTime();
         const sign: number = isPositive ? -1 : 1; // You have to reverse the sign to get back to UTC time.
         epochTimeInMS += sign * ((offsetHour * 60 * 60 * 1000) + (offsetMinute * 60 * 1000));
         return new Date(epochTimeInMS);
@@ -119,5 +129,5 @@ function decodeGeneralizedTime (value: Uint8Array): GeneralizedTime {
         throw new errors.ASN1Error("Malformed GeneralizedTime string.");
     }
     validateDateTime("GeneralizedTime", year, month, date, hours, minutes, seconds);
-    return new Date(Date.UTC(year, month, date, hours, minutes, seconds, milliseconds));
+    return generalizedTimeUTCDate(year, month, date, hours, minutes, seconds, milliseconds);
 }

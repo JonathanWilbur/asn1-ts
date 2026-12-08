@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Preserve early years and fractional hours and minutes when decoding GeneralizedTime.
 - Preserve milliseconds when encoding GeneralizedTime values.
 - Use the active encoding rules for EMBEDDED PDV and CHARACTER STRING components.
 - Still encode falsy EXTERNAL components
