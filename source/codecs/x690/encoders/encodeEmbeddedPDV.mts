@@ -1,6 +1,6 @@
 import type { EMBEDDED_PDV, SingleThreadUint8Array } from "../../../macros.mjs";
-import DERElement from "../../../codecs/der.mjs";
-import { ASN1TagClass, ASN1UniversalType, ASN1Construction } from "../../../values.mjs";
+import type ASN1Element from "../../../asn1.mjs";
+import { ASN1UniversalType } from "../../../values.mjs";
 import encodeSequence from "./encodeSequence.mjs";
 
 // `EmbeddedPDV ::= [UNIVERSAL 11] IMPLICIT SEQUENCE {
@@ -19,12 +19,9 @@ import encodeSequence from "./encodeSequence.mjs";
 //     data-value OCTET STRING }
 // (WITH COMPONENTS { ... , data-value-descriptor ABSENT })`
 export default
-function encodeEmbeddedPDV (value: EMBEDDED_PDV): SingleThreadUint8Array {
-    const encoding = new DERElement(
-        ASN1TagClass.universal,
-        ASN1Construction.primitive,
-        ASN1UniversalType.octetString,
-    );
+function encodeEmbeddedPDV (value: EMBEDDED_PDV, Element: new () => ASN1Element): SingleThreadUint8Array {
+    const encoding = new Element();
+    encoding.tagNumber = ASN1UniversalType.octetString;
     encoding.octetString = value.dataValue;
     return encodeSequence([
         value.identification,

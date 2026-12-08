@@ -213,7 +213,7 @@ class DERElement extends X690Element {
     }
 
     set embeddedPDV (value: EMBEDDED_PDV) {
-        this.value = encodeEmbeddedPDV(value);
+        this.value = encodeEmbeddedPDV(value, DERElement);
         this.construction = ASN1Construction.constructed;
     }
 
@@ -221,7 +221,7 @@ class DERElement extends X690Element {
         if (this.construction !== ASN1Construction.constructed) {
             throw new errors.ASN1ConstructionError("EMBEDDED PDV cannot be primitively-constructed.", this);
         }
-        return decodeEmbeddedPDV(this.value);
+        return decodeEmbeddedPDV(this.value, decodeSequence);
     }
 
     set utf8String (value: UTF8String) {
@@ -413,7 +413,7 @@ class DERElement extends X690Element {
     }
 
     set characterString (value: CharacterString) {
-        this.value = encodeCharacterString(value);
+        this.value = encodeCharacterString(value, DERElement);
         this.construction = ASN1Construction.constructed;
     }
 
@@ -421,7 +421,7 @@ class DERElement extends X690Element {
         if (this.construction !== ASN1Construction.constructed) {
             throw new errors.ASN1ConstructionError("CHARACTER STRING cannot be primitively-constructed.", this);
         }
-        return decodeCharacterString(this.value);
+        return decodeCharacterString(this.value, decodeSequence);
     }
 
     set universalString (value: UniversalString) {

@@ -218,6 +218,9 @@ callers are responsible for supplying valid values.
 EXTERNAL's generated wrappers and string components follow the enclosing
 element's BER, CER, or DER rules. A supplied `single-ASN1-type` element is
 serialized as supplied; callers must use the appropriate encoding for it.
+EMBEDDED PDV and CHARACTER STRING likewise use the enclosing rules for their
+OCTET STRING values. Their supplied `identification` elements are serialized as
+provided and must already use the appropriate rules.
 
 ### Error Handling
 

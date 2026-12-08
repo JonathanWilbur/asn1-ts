@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Use the active encoding rules for EMBEDDED PDV and CHARACTER STRING components.
 - Still encode falsy EXTERNAL components
 - Use the active encoding rules for nested EXTERNAL components.
 - Validate primitive INTEGER, OBJECT IDENTIFIER, and NULL in functional decoders.
