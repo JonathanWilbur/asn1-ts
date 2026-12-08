@@ -207,9 +207,10 @@ exceed JavaScript's safe integer range and must be preserved exactly.
 
 #### `GeneralizedTime`
 
-GeneralizedTime uses JavaScript `Date`, so decoded fractions are truncated to
-milliseconds. BER fractions of hours or minutes are converted to milliseconds;
-BER values without a timezone are interpreted in the local timezone.
+GeneralizedTime uses JavaScript `Date`, so decoded fractions are rounded to the
+nearest millisecond; halfway values round toward the later instant. BER fractions
+of hours or minutes are converted to milliseconds; BER values without a timezone
+are interpreted in the local timezone.
 
 #### Restricted strings and UTF-8
 

@@ -35,7 +35,10 @@ function decodeGeneralizedTime (value: Uint8Array): GeneralizedTime {
         // Fraction digits are [15, len - 1) because the string ends with Z.
         const milliseconds: number = decodeFractionMilliseconds(value, 15, len - 1, 1000, LABEL);
         validateDateTime("GeneralizedTime", year, month, date, hours, minutes, seconds);
-        return generalizedTimeUTCDate(year, month, date, hours, minutes, seconds, milliseconds);
+        const roundingCarry: boolean = milliseconds === 1000;
+        const result = generalizedTimeUTCDate(year, month, date, hours, minutes, seconds, roundingCarry ? 999 : milliseconds);
+        if (roundingCarry) result.setTime(result.getTime() + 1);
+        return result;
     } else if (value[14] !== 0x5A) {
         throw new errors.ASN1Error("Malformed DER GeneralizedTime string: trailing data");
     }

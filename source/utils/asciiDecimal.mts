@@ -43,7 +43,7 @@ export function decodeFraction (bytes: Uint8Array, start: number, end: number, l
     return n / scale;
 }
 
-/** Convert a decimal fraction of a unit to whole milliseconds, without floating-point rounding. */
+/** Round a decimal fraction to the nearest millisecond, with halfway values rounded up. */
 export function decodeFractionMilliseconds (
     bytes: Uint8Array,
     start: number,
@@ -52,14 +52,18 @@ export function decodeFractionMilliseconds (
     label: string,
 ): number {
     let carry: number = 0;
+    let product: number = 0;
+    // Multiply right-to-left so the carry stays bounded even for long fractions.
     for (let i: number = end - 1; i >= start; i--) {
         const digit: number = bytes[i] - 0x30;
         if ((digit >>> 0) > 9) {
             throw new ASN1Error(`Malformed ${label}.`);
         }
-        carry = Math.floor((digit * unitMilliseconds + carry) / 10);
+        product = digit * unitMilliseconds + carry;
+        carry = Math.floor(product / 10);
     }
-    return carry;
+    // The final discarded digit determines whether to round up, including ties.
+    return carry + (product % 10 >= 5 ? 1 : 0);
 }
 
 export function writeDec2 (bytes: Uint8Array, offset: number, value: number): void {

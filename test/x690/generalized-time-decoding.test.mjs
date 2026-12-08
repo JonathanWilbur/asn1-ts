@@ -52,6 +52,15 @@ describe("GeneralizedTime early years", () => {
                 el.value = Buffer.from(text, "ascii");
                 assert.equal(el.generalizedTime.getTime(), new Date(iso).getTime(), text);
             }
+            for (const [text, beforeRounding] of [
+                ["00991231235959.9995", "0099-12-31T23:59:59.999"],
+                ["20240310015959.9995", "2024-03-10T01:59:59.999"],
+                ["20241103015959.9995", "2024-11-03T01:59:59.999"],
+            ]) {
+                const el = new BERElement();
+                el.value = Buffer.from(text, "ascii");
+                assert.equal(el.generalizedTime.getTime(), new Date(beforeRounding).getTime() + 1, text);
+            }
         `;
         // Commentary from Jonathan M. Wilbur regarding this AI-generated test: "goddamn, dawg"
         const result = spawnSync(process.execPath, [ "--input-type=module", "-e", program ], {
@@ -71,11 +80,27 @@ describe("BER GeneralizedTime fractional precision", () => {
             [ "2024010203.00007Z", "2024-01-02T03:00:00.252Z" ],
             [ "2024010203.3334Z", "2024-01-02T03:20:00.240Z" ],
             [ "202401020304.3334Z", "2024-01-02T03:04:20.004Z" ],
-            [ "20240102030405.0009Z", "2024-01-02T03:04:05.000Z" ],
-            [ "2024010203.99999999999999999999Z", "2024-01-02T03:59:59.999Z" ],
-            [ "202401020304.999999999999999Z", "2024-01-02T03:04:59.999Z" ],
-            [ "20240102030405.999999999999999Z", "2024-01-02T03:04:05.999Z" ],
+            [ "20240102030405.0009Z", "2024-01-02T03:04:05.001Z" ],
+            [ "2024010203.99999999999999999999Z", "2024-01-02T04:00:00.000Z" ],
+            [ "202401020304.999999999999999Z", "2024-01-02T03:05:00.000Z" ],
+            [ "20240102030405.999999999999999Z", "2024-01-02T03:04:06.000Z" ],
             [ "009901020304.001+0130", "0099-01-02T01:34:00.060Z" ],
+        ]) {
+            assert.equal(decode(asn1.BERElement, text).toISOString(), expected, text);
+        }
+    });
+
+    it("rounds fractional hours, minutes, and seconds to the nearest millisecond", () => {
+        for (const [ text, expected ] of [
+            [ "2024010203.000000125Z", "2024-01-02T03:00:00.000Z" ],
+            [ "2024010203.00000125Z", "2024-01-02T03:00:00.005Z" ],
+            [ "202401020304.000024Z", "2024-01-02T03:04:00.001Z" ],
+            [ "202401020304.000025Z", "2024-01-02T03:04:00.002Z" ],
+            [ "20240102030405.000499999999999Z", "2024-01-02T03:04:05.000Z" ],
+            [ "20240102030405,0005Z", "2024-01-02T03:04:05.001Z" ],
+            [ "2024123123.9999999999Z", "2025-01-01T00:00:00.000Z" ],
+            [ "202402292359.99999999Z", "2024-03-01T00:00:00.000Z" ],
+            [ "00991231235959.9995-0100", "0100-01-01T01:00:00.000Z" ],
         ]) {
             assert.equal(decode(asn1.BERElement, text).toISOString(), expected, text);
         }
@@ -99,7 +124,8 @@ describe("BER GeneralizedTime fractional precision", () => {
                 let digits = "";
                 const length = (next() % 15) + 1;
                 for (let j = 0; j < length; j++) digits += String(next() % 10);
-                const expected = base + Number(BigInt(digits) * BigInt(unit) / (10n ** BigInt(length)));
+                const denominator = 10n ** BigInt(length);
+                const expected = base + Number((BigInt(digits) * BigInt(unit) + denominator / 2n) / denominator);
                 assert.equal(decode(asn1.BERElement, `${prefix}.${digits}Z`).getTime(), expected, digits);
             }
         }
@@ -107,10 +133,33 @@ describe("BER GeneralizedTime fractional precision", () => {
 });
 
 describe("canonical GeneralizedTime fractional precision", () => {
-    it("does not round a long fraction up to the next second", () => {
-        const text = "20240102030405.99999999999999999999999999999999999999Z";
+    it("rounds long fractions to the nearest millisecond, with ties forward", () => {
+        const cases = [
+            [ "20240102030405.00049999999999999999999999999Z", "2024-01-02T03:04:05.000Z" ],
+            [ "20240102030405.0005Z", "2024-01-02T03:04:05.001Z" ],
+            [ "20240102030405.00050000000000000000000000001Z", "2024-01-02T03:04:05.001Z" ],
+            [ "20240102030405.9994Z", "2024-01-02T03:04:05.999Z" ],
+            [ "20240102030405.9995Z", "2024-01-02T03:04:06.000Z" ],
+            [ "20240102030405.99999999999999999999999999999999999999Z", "2024-01-02T03:04:06.000Z" ],
+        ];
         for (const CodecElement of [ asn1.CERElement, asn1.DERElement ]) {
-            assert.equal(decode(CodecElement, text).toISOString(), "2024-01-02T03:04:05.999Z");
+            for (const [ text, expected ] of cases) {
+                assert.equal(decode(CodecElement, text).toISOString(), expected, text);
+            }
+        }
+    });
+
+    it("carries rounding across days, leap days, years, and the Unix epoch", () => {
+        for (const CodecElement of [ asn1.BERElement, asn1.CERElement, asn1.DERElement ]) {
+            for (const [ text, expected ] of [
+                [ "20231231235959.9995Z", "2024-01-01T00:00:00.000Z" ],
+                [ "20240228235959.9995Z", "2024-02-29T00:00:00.000Z" ],
+                [ "00000229235959.9995Z", "0000-03-01T00:00:00.000Z" ],
+                [ "00991231235959.9995Z", "0100-01-01T00:00:00.000Z" ],
+                [ "19691231235959.9995Z", "1970-01-01T00:00:00.000Z" ],
+            ]) {
+                assert.equal(decode(CodecElement, text).toISOString(), expected, text);
+            }
         }
     });
 });

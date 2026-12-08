@@ -47,6 +47,7 @@ function decodeGeneralizedTime (value: Uint8Array): GeneralizedTime {
     let minutes: number = 0;
     let seconds: number = 0;
     let milliseconds: number = 0;
+    let roundingCarry: boolean = false;
     let fractionUnit: FractionUnitMilliseconds = FractionUnitMilliseconds.Hours;
     if (i === 14) {
         minutes = decodeDec2(value, 10, LABEL);
@@ -71,7 +72,12 @@ function decodeGeneralizedTime (value: Uint8Array): GeneralizedTime {
             i++;
         }
         // The fraction applies to the last time component present.
-        const fractionMilliseconds: number = decodeFractionMilliseconds(value, fracStart, i, fractionUnit, LABEL);
+        let fractionMilliseconds: number = decodeFractionMilliseconds(value, fracStart, i, fractionUnit, LABEL);
+        if (fractionMilliseconds === fractionUnit) {
+            // Construct the last millisecond of the unit, then carry after date construction.
+            fractionMilliseconds--;
+            roundingCarry = true;
+        }
         switch (fractionUnit) {
         case FractionUnitMilliseconds.Hours: {
             minutes = Math.floor(fractionMilliseconds / FractionUnitMilliseconds.Minutes);
@@ -92,11 +98,15 @@ function decodeGeneralizedTime (value: Uint8Array): GeneralizedTime {
     if (i >= len) {
         // No timezone specified. End of the string.
         validateDateTime("GeneralizedTime", year, month, date, hours, minutes, seconds);
-        return generalizedTimeLocalDate(year, month, date, hours, minutes, seconds, milliseconds);
+        const result = generalizedTimeLocalDate(year, month, date, hours, minutes, seconds, milliseconds);
+        if (roundingCarry) result.setTime(result.getTime() + 1);
+        return result;
     }
     if (value[i] === 0x5A) { // Z
         validateDateTime("GeneralizedTime", year, month, date, hours, minutes, seconds);
-        return generalizedTimeUTCDate(year, month, date, hours, minutes, seconds, milliseconds);
+        const result = generalizedTimeUTCDate(year, month, date, hours, minutes, seconds, milliseconds);
+        if (roundingCarry) result.setTime(result.getTime() + 1);
+        return result;
     }
     if (value[i] === 0x2B || value[i] === 0x2D) {
         const isPositive: boolean = value[i] === 0x2B;
@@ -121,6 +131,7 @@ function decodeGeneralizedTime (value: Uint8Array): GeneralizedTime {
         }
         // You do not need to validate the offset. -99 hours still makes sense, although it is weird.
         let epochTimeInMS: number = generalizedTimeUTCDate(year, month, date, hours, minutes, seconds, milliseconds).getTime();
+        if (roundingCarry) epochTimeInMS++;
         const sign: number = isPositive ? -1 : 1; // You have to reverse the sign to get back to UTC time.
         epochTimeInMS += sign * ((offsetHour * 60 * 60 * 1000) + (offsetMinute * 60 * 1000));
         return new Date(epochTimeInMS);
@@ -129,5 +140,7 @@ function decodeGeneralizedTime (value: Uint8Array): GeneralizedTime {
         throw new errors.ASN1Error("Malformed GeneralizedTime string.");
     }
     validateDateTime("GeneralizedTime", year, month, date, hours, minutes, seconds);
-    return generalizedTimeUTCDate(year, month, date, hours, minutes, seconds, milliseconds);
+    const result = generalizedTimeUTCDate(year, month, date, hours, minutes, seconds, milliseconds);
+    if (roundingCarry) result.setTime(result.getTime() + 1);
+    return result;
 }
