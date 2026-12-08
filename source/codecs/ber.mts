@@ -15,6 +15,8 @@ import decodeBoolean from "./ber/decoders/decodeBoolean.mjs";
 import encodeBitString from "./x690/encoders/encodeBitString.mjs";
 import encodeUniversalString from "./x690/encoders/encodeUniversalString.mjs";
 import decodeUniversalString from "./x690/decoders/decodeUniversalString.mjs";
+import encodeBMPString from "./x690/encoders/encodeBMPString.mjs";
+import decodeBMPString from "./x690/decoders/decodeBMPString.mjs";
 import decodeBitString from "./ber/decoders/decodeBitString.mjs";
 import encodeReal from "./x690/encoders/encodeReal.mjs";
 import decodeReal from "./ber/decoders/decodeReal.mjs";
@@ -422,34 +424,11 @@ class BERElement extends X690Element {
     }
 
     set bmpString (value: BMPString) {
-        const buf = new Uint8Array(value.length << 1);
-        for (let i: number = 0, strLen: number = value.length; i < strLen; i++) {
-            buf[(i << 1)]      = value.charCodeAt(i) >>> 8;
-            buf[(i << 1) + 1]  = value.charCodeAt(i);
-        }
-        this.value = buf;
+        this.value = encodeBMPString(value, this);
     }
 
     get bmpString (): BMPString {
-        const valueBytes: Uint8Array = this.deconstruct("BMPString");
-        if (valueBytes.length % 2) throw new errors.ASN1Error("BMPString encoded on non-mulitple of two bytes.", this);
-        if (typeof Buffer !== "undefined") { // NodeJS
-            const swappedEndianness = Buffer.allocUnsafe(valueBytes.length);
-            for (let i: number = 0; i < valueBytes.length; i += 2) {
-                swappedEndianness[i] = valueBytes[i + 1];
-                swappedEndianness[i + 1] = valueBytes[i];
-            }
-            /** REVIEW:
-             * Since NodeJS does not have a UTF-16-BE decoder, can we swap
-             * every pair of bytes to make it little-endian, then decode
-             * using NodeJS's utf-16-le decoder?
-             */
-            return swappedEndianness.toString("utf16le");
-        } else if (typeof TextEncoder !== "undefined") {
-            return (new TextDecoder("utf-16be")).decode(valueBytes);
-        } else {
-            throw new errors.ASN1Error("Neither TextDecoder nor Buffer are defined to decode bytes into text.", this);
-        }
+        return decodeBMPString(this.deconstruct("BMPString"), this);
     }
 
     set duration (value: DURATION) {

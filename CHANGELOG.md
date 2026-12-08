@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Reject surrogate code units in BMPString encoding and decoding.
 - Decode constructed BER VisibleString values correctly.
 - Reject truncated RELATIVE-OID arcs and invalid numeric OID arcs.
 - Validate byte-oriented INTEGER encoding and decoding, including CER.
