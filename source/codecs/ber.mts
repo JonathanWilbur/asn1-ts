@@ -224,12 +224,15 @@ class BERElement extends X690Element {
     }
 
     set external (value: EXTERNAL) {
-        this.value = encodeExternal(value);
+        this.value = encodeExternal(value, BERElement);
         this.construction = ASN1Construction.constructed;
     }
 
     get external (): EXTERNAL {
-        return decodeExternal(this.value);
+        if (this.construction !== ASN1Construction.constructed) {
+            throw new errors.ASN1ConstructionError("EXTERNAL cannot be primitively-constructed.", this);
+        }
+        return decodeExternal(this.value, decodeSequence);
     }
 
     set real (value: REAL) {

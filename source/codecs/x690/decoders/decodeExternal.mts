@@ -1,8 +1,7 @@
 import External from "../../../types/External.mjs";
 import { ASN1TagClass, ASN1UniversalType } from "../../../values.mjs";
-import ASN1Element from "../../../asn1.mjs";
+import type ASN1Element from "../../../asn1.mjs";
 import * as errors from "../../../errors.mjs";
-import decodeSequence from "../../der/decoders/decodeSequence.mjs";
 import type {
     BIT_STRING,
     EXTERNAL,
@@ -13,8 +12,8 @@ import type {
 } from "../../../macros.mjs";
 
 export default
-function decodeExternal (value: Uint8Array): EXTERNAL {
-    const components = decodeSequence(value);
+function decodeExternal (value: Uint8Array, decodeComponents: (bytes: Uint8Array) => ASN1Element[]): EXTERNAL {
+    const components = decodeComponents(value);
     let i: number = 0;
     const directReference: OPTIONAL<OBJECT_IDENTIFIER> = (
         (components[i]?.tagNumber === ASN1UniversalType.objectIdentifier)

@@ -213,6 +213,12 @@ UTF-8 instead of replacing it. BER and CER constructed string fragments are
 joined before validation. These encoders do not validate input characters;
 callers are responsible for supplying valid values.
 
+#### `EXTERNAL`
+
+EXTERNAL's generated wrappers and string components follow the enclosing
+element's BER, CER, or DER rules. A supplied `single-ASN1-type` element is
+serialized as supplied; callers must use the appropriate encoding for it.
+
 ### Error Handling
 
 At the moment there are only two exceptions: `ASN1Error` and

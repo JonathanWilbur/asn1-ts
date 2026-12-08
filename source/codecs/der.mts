@@ -190,7 +190,7 @@ class DERElement extends X690Element {
     }
 
     set external (value: EXTERNAL) {
-        this.value = encodeExternal(value);
+        this.value = encodeExternal(value, DERElement);
         this.construction = ASN1Construction.constructed;
     }
 
@@ -198,7 +198,7 @@ class DERElement extends X690Element {
         if (this.construction !== ASN1Construction.constructed) {
             throw new errors.ASN1ConstructionError("EXTERNAL cannot be primitively-constructed.", this);
         }
-        return decodeExternal(this.value);
+        return decodeExternal(this.value, decodeSequence);
     }
 
     set real (value: REAL) {

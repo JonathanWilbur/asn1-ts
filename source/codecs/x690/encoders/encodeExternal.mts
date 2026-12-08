@@ -1,69 +1,45 @@
 import type { BIT_STRING, EXTERNAL, SingleThreadUint8Array } from "../../../macros.mjs";
 import type ASN1Element from "../../../asn1.mjs";
-import DERElement from "../../../codecs/der.mjs";
-import { ASN1TagClass, ASN1UniversalType, ASN1Construction } from "../../../values.mjs";
+import { ASN1Construction, ASN1TagClass, ASN1UniversalType } from "../../../values.mjs";
+import encodeSequence from "./encodeSequence.mjs";
 
 export default
-function encodeExternal (value: EXTERNAL): SingleThreadUint8Array {
-    let directReferenceElement: DERElement | undefined = undefined;
+function encodeExternal (value: EXTERNAL, Element: new () => ASN1Element): SingleThreadUint8Array {
+    const components: ASN1Element[] = [];
     if (value.directReference) {
-        directReferenceElement = new DERElement(
-            ASN1TagClass.universal,
-            ASN1Construction.primitive,
-            ASN1UniversalType.objectIdentifier,
-        );
+        const directReferenceElement = new Element();
+        directReferenceElement.tagNumber = ASN1UniversalType.objectIdentifier;
         directReferenceElement.objectIdentifier = value.directReference;
+        components.push(directReferenceElement);
     }
 
-    let indirectReferenceElement: DERElement | undefined = undefined;
     if (value.indirectReference) {
-        indirectReferenceElement = new DERElement(
-            ASN1TagClass.universal,
-            ASN1Construction.primitive,
-            ASN1UniversalType.integer,
-        );
+        const indirectReferenceElement = new Element();
+        indirectReferenceElement.tagNumber = ASN1UniversalType.integer;
         indirectReferenceElement.integer = value.indirectReference;
+        components.push(indirectReferenceElement);
     }
 
-    let dataValueDescriptorElement: DERElement | undefined = undefined;
     if (value.dataValueDescriptor) {
-        dataValueDescriptorElement = new DERElement(
-            ASN1TagClass.universal,
-            ASN1Construction.primitive,
-            ASN1UniversalType.objectDescriptor,
-        );
+        const dataValueDescriptorElement = new Element();
+        dataValueDescriptorElement.tagNumber = ASN1UniversalType.objectDescriptor;
         dataValueDescriptorElement.objectDescriptor = value.dataValueDescriptor;
+        components.push(dataValueDescriptorElement);
     }
 
-    let encodingElement: DERElement | undefined = undefined;
+    const encodingElement = new Element();
+    encodingElement.tagClass = ASN1TagClass.context;
     if (value.encoding instanceof Uint8Array) {
-        encodingElement = new DERElement(
-            ASN1TagClass.context,
-            ASN1Construction.primitive,
-            1,
-        );
+        encodingElement.tagNumber = 1;
         encodingElement.octetString = value.encoding;
     } else if (value.encoding instanceof Uint8ClampedArray) {
-        encodingElement = new DERElement(
-            ASN1TagClass.context,
-            ASN1Construction.primitive,
-            2,
-        );
+        encodingElement.tagNumber = 2;
         encodingElement.bitString = value.encoding as BIT_STRING;
     } else {
-        encodingElement = new DERElement(
-            ASN1TagClass.context,
-            ASN1Construction.constructed,
-            0,
-        );
-        encodingElement.inner = value.encoding as ASN1Element;
+        encodingElement.tagNumber = 0;
+        encodingElement.construction = ASN1Construction.constructed;
+        encodingElement.construct([ value.encoding as ASN1Element ]);
     }
-
-    const ret: DERElement = DERElement.fromSequence([
-        directReferenceElement,
-        indirectReferenceElement,
-        dataValueDescriptorElement,
-        encodingElement,
-    ]);
-    return ret.value;
+    components.push(encodingElement);
+    return encodeSequence(components);
 }
