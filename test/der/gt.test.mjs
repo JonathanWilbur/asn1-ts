@@ -69,10 +69,10 @@ for (const [ gt, isot ] of validTests) {
     });
 }
 
-for (const gt of invalidTests) {
+for (const [ gt ] of invalidTests) {
     test("Invalid DER-encoded GeneralizedTime " + gt + " should throw when decoding", () => {
         const el = new asn1.DERElement();
         el.value = Buffer.from(gt);
-        assert.throws(() => g.generalizedTime);
+        assert.throws(() => el.generalizedTime, asn1.ASN1Error);
     });
 }

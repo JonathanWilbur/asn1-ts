@@ -26,10 +26,10 @@ function decodeGeneralizedTime (value: Uint8Array): GeneralizedTime {
         if (i === 15) {
             throw new errors.ASN1Error("Malformed DER GeneralizedTime string: trailing stop character");
         }
-        if (value[i] === 0x5A) {
-            i++;
+        if (value[i - 1] === 0x30) {
+            throw new errors.ASN1Error("Malformed DER GeneralizedTime string: fractional seconds end in zero");
         }
-        if (i !== len) {
+        if (i !== len - 1 || value[i] !== 0x5A) {
             throw new errors.ASN1Error("Malformed DER GeneralizedTime string: trailing data");
         }
         // Fraction digits are [15, len - 1) because the string ends with Z.
@@ -39,7 +39,7 @@ function decodeGeneralizedTime (value: Uint8Array): GeneralizedTime {
         const result = generalizedTimeUTCDate(year, month, date, hours, minutes, seconds, roundingCarry ? 999 : milliseconds);
         if (roundingCarry) result.setTime(result.getTime() + 1);
         return result;
-    } else if (value[14] !== 0x5A) {
+    } else if (value[14] !== 0x5A || len !== 15) {
         throw new errors.ASN1Error("Malformed DER GeneralizedTime string: trailing data");
     }
     validateDateTime("GeneralizedTime", year, month, date, hours, minutes, seconds);

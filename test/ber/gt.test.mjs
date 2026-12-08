@@ -71,7 +71,7 @@ for (const [ gt, isot ] of validTests) {
     });
 }
 
-for (const gt of invalidTests) {
+for (const [ gt ] of invalidTests) {
     test(gt + " should fail to decode as a GeneralizedTime", () => {
         const el = new asn1.BERElement();
         el.value = Buffer.from(gt);

@@ -38,6 +38,9 @@ function decodeUTCTime (value: Uint8Array): UTCTime {
         throw new errors.ASN1Error("Malformed BER UTCTime.");
     }
     if (value[i] === 0x5A) { // Z
+        if (i !== len - 1) {
+            throw new errors.ASN1Error("Malformed BER UTCTime: trailing data.");
+        }
         validateDateTime("UTCTime", year, month, date, hours, minutes, seconds);
         return new Date(Date.UTC(year, month, date, hours, minutes, seconds));
     }
@@ -51,7 +54,10 @@ function decodeUTCTime (value: Uint8Array): UTCTime {
     }
     const offsetHour: number = decodeDec2(value, i, LABEL);
     const offsetMinute: number = decodeDec2(value, i + 2, LABEL);
-    // You do not need to validate the offset. -99 hours still makes sense, although it is weird.
+    if (offsetHour > 23 || offsetMinute > 59) {
+        throw new errors.ASN1Error("Malformed BER UTCTime: invalid timezone offset.");
+    }
+    validateDateTime("UTCTime", year, month, date, hours, minutes, seconds);
     let epochTimeInMS: number = Date.UTC(year, month, date, hours, minutes, seconds);
     const sign: number = isPositive ? -1 : 1; // You have to reverse the sign to get back to UTC time.
     epochTimeInMS += sign * ((offsetHour * 60 * 60 * 1000) + (offsetMinute * 60 * 1000));

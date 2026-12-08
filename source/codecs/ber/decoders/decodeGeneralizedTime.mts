@@ -71,6 +71,9 @@ function decodeGeneralizedTime (value: Uint8Array): GeneralizedTime {
         while (i < len && isDigit(value[i])) {
             i++;
         }
+        if (i === fracStart) {
+            throw new errors.ASN1Error("Malformed GeneralizedTime string: missing fraction digits.");
+        }
         // The fraction applies to the last time component present.
         let fractionMilliseconds: number = decodeFractionMilliseconds(value, fracStart, i, fractionUnit, LABEL);
         if (fractionMilliseconds === fractionUnit) {
@@ -103,6 +106,9 @@ function decodeGeneralizedTime (value: Uint8Array): GeneralizedTime {
         return result;
     }
     if (value[i] === 0x5A) { // Z
+        if (i !== len - 1) {
+            throw new errors.ASN1Error("Malformed GeneralizedTime string: trailing data.");
+        }
         validateDateTime("GeneralizedTime", year, month, date, hours, minutes, seconds);
         const result = generalizedTimeUTCDate(year, month, date, hours, minutes, seconds, milliseconds);
         if (roundingCarry) result.setTime(result.getTime() + 1);
@@ -129,7 +135,10 @@ function decodeGeneralizedTime (value: Uint8Array): GeneralizedTime {
         } else {
             throw new errors.ASN1Error("Malformed GeneralizedTime string.");
         }
-        // You do not need to validate the offset. -99 hours still makes sense, although it is weird.
+        if (offsetHour > 23 || offsetMinute > 59) {
+            throw new errors.ASN1Error("Malformed GeneralizedTime string: invalid timezone offset.");
+        }
+        validateDateTime("GeneralizedTime", year, month, date, hours, minutes, seconds);
         let epochTimeInMS: number = generalizedTimeUTCDate(year, month, date, hours, minutes, seconds, milliseconds).getTime();
         if (roundingCarry) epochTimeInMS++;
         const sign: number = isPositive ? -1 : 1; // You have to reverse the sign to get back to UTC time.

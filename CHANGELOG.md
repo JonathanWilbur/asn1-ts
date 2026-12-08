@@ -8,13 +8,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Reject malformed time suffixes, noncanonical GeneralizedTime fractions, and
+  invalid offset dates.
 - Round decoded GeneralizedTime fractions to the nearest millisecond.
-- Preserve early years and fractional hours and minutes when decoding GeneralizedTime.
+- Preserve early years and fractional hours and minutes when decoding
+  GeneralizedTime.
 - Preserve milliseconds when encoding GeneralizedTime values.
-- Use the active encoding rules for EMBEDDED PDV and CHARACTER STRING components.
+- Use the active encoding rules for EMBEDDED PDV and CHARACTER STRING
+  components.
 - Still encode falsy EXTERNAL components
 - Use the active encoding rules for nested EXTERNAL components.
-- Validate primitive INTEGER, OBJECT IDENTIFIER, and NULL in functional decoders.
+- Validate primitive INTEGER, OBJECT IDENTIFIER, and NULL in functional
+  decoders.
 - Validate restricted string alphabets and UTF8String data when decoding.
 - Reject surrogate code units in BMPString encoding and decoding.
 - Decode constructed BER VisibleString values correctly.

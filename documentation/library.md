@@ -210,7 +210,8 @@ exceed JavaScript's safe integer range and must be preserved exactly.
 GeneralizedTime uses JavaScript `Date`, so decoded fractions are rounded to the
 nearest millisecond; halfway values round toward the later instant. BER fractions
 of hours or minutes are converted to milliseconds; BER values without a timezone
-are interpreted in the local timezone.
+are interpreted in the local timezone, including JavaScript's handling of
+daylight-saving transitions. CER/DER require canonical fractional seconds.
 
 #### Restricted strings and UTF-8
 
