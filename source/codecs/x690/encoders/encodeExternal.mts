@@ -13,14 +13,14 @@ function encodeExternal (value: EXTERNAL, Element: new () => ASN1Element): Singl
         components.push(directReferenceElement);
     }
 
-    if (value.indirectReference) {
+    if (value.indirectReference !== undefined) {
         const indirectReferenceElement = new Element();
         indirectReferenceElement.tagNumber = ASN1UniversalType.integer;
         indirectReferenceElement.integer = value.indirectReference;
         components.push(indirectReferenceElement);
     }
 
-    if (value.dataValueDescriptor) {
+    if (value.dataValueDescriptor !== undefined) {
         const dataValueDescriptorElement = new Element();
         dataValueDescriptorElement.tagNumber = ASN1UniversalType.objectDescriptor;
         dataValueDescriptorElement.objectDescriptor = value.dataValueDescriptor;
