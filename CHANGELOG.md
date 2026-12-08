@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Validate primitive INTEGER, OBJECT IDENTIFIER, and NULL in functional decoders.
 - Validate restricted string alphabets and UTF8String data when decoding.
 - Reject surrogate code units in BMPString encoding and decoding.
 - Decode constructed BER VisibleString values correctly.

@@ -24,8 +24,8 @@ import {
     ASN1Construction,
     ASN1UniversalType,
     ASN1ConstructionError,
+    ASN1SizeError,
     CharacterString,
-    ObjectIdentifier,
 } from "./index.mjs";
 import {
     hasSequenceElements,
@@ -72,7 +72,7 @@ import type {
     SET,
     SET_OF,
 } from "./index.mjs";
-import decodeInteger, { validateIntegerContents } from "./codecs/x690/decoders/decodeInteger.mjs";
+import { validateIntegerContents } from "./codecs/x690/decoders/decodeInteger.mjs";
 import encodeInteger from "./codecs/x690/encoders/encodeInteger.mjs";
 
 /*
@@ -901,7 +901,7 @@ export const _encodeInteger: ASN1Encoder<INTEGER>
  * @function
  */
 export const _decodeInteger: ASN1Decoder<INTEGER> = (el: ASN1Element): INTEGER => {
-    return decodeInteger(el.value);
+    return el.integer;
 }
 
 /**
@@ -948,10 +948,17 @@ export const _encodeNull: ASN1Encoder<NULL>
 
 /**
  * @summary Decode a `NULL` value from an ASN.1 element
+ * @param el The ASN.1 element containing the `NULL`
  * @returns `null`
  * @function
  */
-export const _decodeNull: ASN1Decoder<NULL> = (): NULL => {
+export const _decodeNull: ASN1Decoder<NULL> = (el: ASN1Element): NULL => {
+    if (el.construction !== ASN1Construction.primitive) {
+        throw new ASN1ConstructionError("NULL cannot be constructed.", el);
+    }
+    if (el.value.length !== 0) {
+        throw new ASN1SizeError("NULL must have empty contents.", el);
+    }
     return null;
 }
 
@@ -978,7 +985,7 @@ export const _encodeObjectIdentifier: ASN1Encoder<OBJECT_IDENTIFIER>
  * @function
  */
 export const _decodeObjectIdentifier: ASN1Decoder<OBJECT_IDENTIFIER> = (el: ASN1Element): OBJECT_IDENTIFIER => {
-    return ObjectIdentifier.fromBytes(el.value);
+    return el.objectIdentifier;
 }
 
 /**
