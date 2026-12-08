@@ -7,8 +7,9 @@ import {
 } from "../values.mjs";
 import X690Element from "../x690.mjs";
 import CharacterString from "../types/CharacterString.mjs";
-import convertBytesToText from "../utils/convertBytesToText.mjs";
 import convertTextToBytes from "../utils/convertTextToBytes.mjs";
+import decodeUTF8String from "./x690/decoders/decodeUTF8String.mjs";
+import decodeIA5String from "./x690/decoders/decodeIA5String.mjs";
 import sortSetComponentsCanonically from "../utils/sortSetComponentsCanonically.mjs";
 import compareSetOfElementsCanonically from "../utils/compareSetOfElementsCanonically.mjs";
 import encodeBoolean from "./x690/encoders/encodeBoolean.mjs";
@@ -317,7 +318,7 @@ class CERElement extends X690Element {
     }
 
     get utf8String (): UTF8String {
-        return convertBytesToText(this.deconstruct("UTF8String"));
+        return decodeUTF8String(this.deconstruct("UTF8String"), this);
     }
 
     set sequence (value: SEQUENCE<ASN1Element>) {
@@ -430,7 +431,7 @@ class CERElement extends X690Element {
     }
 
     get ia5String (): IA5String {
-        return convertBytesToText(this.deconstruct("IA5String"));
+        return decodeIA5String(this.deconstruct("IA5String"), this);
     }
 
     set utcTime (value: UTCTime) {

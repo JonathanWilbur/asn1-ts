@@ -205,6 +205,14 @@ primitive INTEGER even when using CER.
 Use `ObjectIdentifier.fromStringWithBigArcs()` when decimal arcs
 exceed JavaScript's safe integer range and must be preserved exactly.
 
+#### Restricted strings and UTF-8
+
+NumericString, PrintableString, VisibleString, and IA5String reject characters
+outside their ASN.1 repertoires when decoding. UTF8String rejects malformed
+UTF-8 instead of replacing it. BER and CER constructed string fragments are
+joined before validation. These encoders do not validate input characters;
+callers are responsible for supplying valid values.
+
 ### Error Handling
 
 At the moment there are only two exceptions: `ASN1Error` and

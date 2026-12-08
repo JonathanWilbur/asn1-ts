@@ -6,8 +6,9 @@ import {
     ASN1UniversalType,
 } from "../values.mjs";
 import CharacterString from "../types/CharacterString.mjs";
-import convertBytesToText from "../utils/convertBytesToText.mjs";
 import convertTextToBytes from "../utils/convertTextToBytes.mjs";
+import decodeUTF8String from "./x690/decoders/decodeUTF8String.mjs";
+import decodeIA5String from "./x690/decoders/decodeIA5String.mjs";
 import sortSetComponentsCanonically from "../utils/sortSetComponentsCanonically.mjs";
 import compareSetOfElementsCanonically from "../utils/compareSetOfElementsCanonically.mjs";
 import encodeBoolean from "./x690/encoders/encodeBoolean.mjs";
@@ -231,7 +232,7 @@ class DERElement extends X690Element {
         if (this.construction !== ASN1Construction.primitive) {
             throw new errors.ASN1ConstructionError("UTF8String cannot be constructed.", this);
         }
-        return convertBytesToText(this.value);
+        return decodeUTF8String(this.value, this);
     }
 
     set sequence (value: SEQUENCE<ASN1Element>) {
@@ -353,7 +354,7 @@ class DERElement extends X690Element {
         if (this.construction !== ASN1Construction.primitive) {
             throw new errors.ASN1ConstructionError("IA5String cannot be constructed.", this);
         }
-        return convertBytesToText(this.value);
+        return decodeIA5String(this.value, this);
     }
 
     set utcTime (value: UTCTime) {
@@ -394,6 +395,9 @@ class DERElement extends X690Element {
     }
 
     get visibleString (): VisibleString {
+        if (this.construction !== ASN1Construction.primitive) {
+            throw new errors.ASN1ConstructionError("VisibleString cannot be constructed.", this);
+        }
         return decodeVisibleString(this.value);
     }
 
