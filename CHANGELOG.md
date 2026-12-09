@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Count Unicode characters when checking UTF8String size constraints.
 - Preserve the least significant zero component in DURATION values.
 - Reject malformed time suffixes, noncanonical GeneralizedTime fractions, and
   invalid offset dates.

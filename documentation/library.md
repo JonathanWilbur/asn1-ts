@@ -220,6 +220,11 @@ indicates the duration's accuracy. Other zero components are omitted in
 canonical encodings. For example, `1` minute and `0` seconds encode as
 `T1M0S`; a value with no components is encoded as `T0S`.
 
+#### `TIME`
+
+TIME encoding replaces commas with periods but performs no other normalization.
+Callers using CER or DER are responsible for supplying canonical value notation.
+
 #### Restricted strings and UTF-8
 
 NumericString, PrintableString, VisibleString, and IA5String reject characters

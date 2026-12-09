@@ -441,9 +441,15 @@ abstract class ASN1Element implements Byteable, Elementable, Named, Long {
         return ret;
     }
 
+    /** Count Unicode scalar values, not UTF-16 code units or grapheme clusters. */
     public sizeConstrainedUTF8String (min: number, max?: number): UTF8String {
         const ret: UTF8String = this.utf8String;
-        this.validateSize(this.name || "UTF8String", "characters", ret.length, min, max);
+        let characterCount: number = 0;
+        for (let i = 0; i < ret.length; i++) {
+            if (ret.codePointAt(i)! > 0xFFFF) i++;
+            characterCount++;
+        }
+        this.validateSize(this.name || "UTF8String", "characters", characterCount, min, max);
         return ret;
     }
 
