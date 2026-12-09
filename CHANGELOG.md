@@ -8,6 +8,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+
+
+## [11.5.4]
+
 - Count Unicode characters when checking UTF8String size constraints.
 - Preserve the least significant zero component in DURATION values.
 - Reject malformed time suffixes, noncanonical GeneralizedTime fractions, and
@@ -46,7 +50,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   are preferred for constructed elements.
 - Snapshot constructed contents when first sized or encoded, so later changes
   to the original child elements cannot invalidate their parent's length.
-
 
 ## [11.5.3] - 2026-12-04
 
