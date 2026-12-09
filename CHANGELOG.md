@@ -8,8 +8,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-- Copy Buffer input by default when decoding BER, CER, and DER elements.
 
+
+## [11.5.5]
+
+- Copy Buffer input by default when decoding BER, CER, and DER elements.
 
 ## [11.5.4]
 
