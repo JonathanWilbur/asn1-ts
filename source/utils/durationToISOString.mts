@@ -1,12 +1,23 @@
 import type { DURATION, INTEGER, OPTIONAL } from "../macros.mjs";
 
+const enum DurationUnit {
+    None,
+    Years,
+    Months,
+    Days,
+    Hours,
+    Minutes,
+    Seconds,
+}
+
 /**
  * @summary Convert a `DURATION` value to an ISO 8601 duration string
  * @description
  * Produces strings such as `P2020Y3M7DT15H58M23S`, `P4W`, and `PT1H`.
- * Zero and absent components are omitted. A fractional part is attached to the
- * smallest present component, padded to `number_of_digits`. An empty duration
- * is represented as `PT0S`.
+ * Absent components and non-final zero components are omitted. The least
+ * significant present component is retained, even when zero. A fractional
+ * part is attached to that component, padded to `number_of_digits`. An empty
+ * duration is represented as `PT0S`.
  * @param {DURATION} value - The duration to stringify.
  * @returns {string} An ISO 8601 duration string.
  * @function
@@ -21,18 +32,22 @@ function durationToISOString (value: DURATION): string {
         componentValue: OPTIONAL<INTEGER>,
         unit: string,
         withFraction: boolean,
+        leastSignificant: boolean,
     ): string => {
-        if (withFraction) {
-            return `${componentValue ?? 0}${fractionString}${unit}`;
+        if (componentValue === undefined) {
+            return "";
         }
-        if (!componentValue) {
+        if (withFraction) {
+            return `${componentValue}${fractionString}${unit}`;
+        }
+        if (!componentValue && !leastSignificant) {
             return "";
         }
         return `${componentValue}${unit}`;
     };
 
-    if (value.weeks) {
-        return `P${component(value.weeks, "W", Boolean(frac))}`;
+    if (value.weeks !== undefined) {
+        return `P${component(value.weeks, "W", Boolean(frac), true)}`;
     }
 
     const secondsPresent = value.seconds !== undefined;
@@ -41,6 +56,13 @@ function durationToISOString (value: DURATION): string {
     const daysPresent = value.days !== undefined;
     const monthsPresent = value.months !== undefined;
     const yearsPresent = value.years !== undefined;
+    let leastSignificant: DurationUnit = DurationUnit.None;
+    if (secondsPresent) leastSignificant = DurationUnit.Seconds;
+    else if (minutesPresent) leastSignificant = DurationUnit.Minutes;
+    else if (hoursPresent) leastSignificant = DurationUnit.Hours;
+    else if (daysPresent) leastSignificant = DurationUnit.Days;
+    else if (monthsPresent) leastSignificant = DurationUnit.Months;
+    else if (yearsPresent) leastSignificant = DurationUnit.Years;
     const fracOnSeconds = Boolean(frac) && secondsPresent;
     const fracOnMinutes = Boolean(frac) && !fracOnSeconds && minutesPresent;
     const fracOnHours = Boolean(frac) && !fracOnSeconds && !fracOnMinutes && hoursPresent;
@@ -52,12 +74,12 @@ function durationToISOString (value: DURATION): string {
         && !fracOnSeconds && !fracOnMinutes && !fracOnHours && !fracOnDays && !fracOnMonths
         && yearsPresent;
 
-    const date = component(value.years, "Y", fracOnYears)
-        + component(value.months, "M", fracOnMonths)
-        + component(value.days, "D", fracOnDays);
-    const time = component(value.hours, "H", fracOnHours)
-        + component(value.minutes, "M", fracOnMinutes)
-        + component(value.seconds, "S", fracOnSeconds);
+    const date = component(value.years, "Y", fracOnYears, leastSignificant === DurationUnit.Years)
+        + component(value.months, "M", fracOnMonths, leastSignificant === DurationUnit.Months)
+        + component(value.days, "D", fracOnDays, leastSignificant === DurationUnit.Days);
+    const time = component(value.hours, "H", fracOnHours, leastSignificant === DurationUnit.Hours)
+        + component(value.minutes, "M", fracOnMinutes, leastSignificant === DurationUnit.Minutes)
+        + component(value.seconds, "S", fracOnSeconds, leastSignificant === DurationUnit.Seconds);
     if (!date && !time) {
         return "PT0S";
     }

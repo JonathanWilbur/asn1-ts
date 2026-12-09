@@ -181,19 +181,19 @@ import { strict as assert } from "node:assert";
             assert.throws(() => el.duration);
         });
 
-        it("Throws when decoding a DURATION of zero weeks", () => {
+        it("accepts a DURATION of zero weeks", () => {
             const el = new CodecElement();
             el.value = new Uint8Array([ 0x30, "W".charCodeAt(0) ]);
-            assert.throws(() => el.duration);
+            assert.equal(el.duration.weeks, 0);
         });
 
-        it("Throws when decoding a DURATION of 0S", () => {
+        it("accepts a DURATION of 0S", () => {
             const el = new CodecElement();
             el.value = new Uint8Array([
                 "T".charCodeAt(0),
                 0x30, "S".charCodeAt(0),
             ]);
-            assert.throws(() => el.duration);
+            assert.equal(el.duration.seconds, 0);
         });
 
         it("Still decodes a non-zero fractional component that starts with 0", () => {

@@ -57,20 +57,11 @@ function isZeroComponent (parsed: ParsedNumber): boolean {
         && (!parsed.fractional_part || parsed.fractional_part.fractional_value === 0);
 }
 
-function rejectZeroComponent (parsed: ParsedNumber, canonical: boolean): void {
-    if (canonical && isZeroComponent(parsed)) {
-        throw new errors.ASN1Error(
-            "Zeroed components must be absent from DURATION when using the Distinguished or Canonical Encoding Rules.",
-        );
-    }
-}
-
 function decodeWeeks (bytes: Uint8Array, canonical: boolean): DURATION {
     const parsed: ParsedNumber = parseNumber(bytes, 0, canonical);
     if (parsed.next !== (bytes.length - 1)) {
         throw new errors.ASN1Error("Malformed DURATION.");
     }
-    rejectZeroComponent(parsed, canonical);
     return new DURATION_EQUIVALENT(
         undefined,
         undefined,
@@ -85,7 +76,7 @@ function decodeWeeks (bytes: Uint8Array, canonical: boolean): DURATION {
 
 /**
  * @param bytes - ISO 8601 duration bytes without a leading `P`.
- * @param canonical - DER/CER: no comma decimal separator, and zeroed components must be absent.
+ * @param canonical - DER/CER: no comma, and only the least significant component may be zero.
  */
 export default
 function decodeDuration (bytes: Uint8Array, canonical: boolean = false): DURATION {
@@ -99,9 +90,7 @@ function decodeDuration (bytes: Uint8Array, canonical: boolean = false): DURATIO
         }
     }
     if (bytes.length === 0) {
-        return new DURATION_EQUIVALENT(
-            undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
-        );
+        throw new errors.ASN1Error("Malformed DURATION: no components.");
     }
     if (bytes[bytes.length - 1] === 0x57) {
         return decodeWeeks(bytes, canonical);
@@ -111,6 +100,7 @@ function decodeDuration (bytes: Uint8Array, canonical: boolean = false): DURATIO
     let seen: number = 0;
     let seenT: boolean = false;
     let sawFraction: boolean = false;
+    let previousWasZero: boolean = false;
     let years: OPTIONAL<INTEGER> = undefined;
     let months: OPTIONAL<INTEGER> = undefined;
     let days: OPTIONAL<INTEGER> = undefined;
@@ -137,12 +127,17 @@ function decodeDuration (bytes: Uint8Array, canonical: boolean = false): DURATIO
                 "No smaller components permitted after fractional component in DURATION.",
             );
         }
+        if (canonical && previousWasZero) {
+            throw new errors.ASN1Error(
+                "Only the least significant DURATION component may be zero in CER/DER.",
+            );
+        }
         const parsed: ParsedNumber = parseNumber(bytes, i, canonical);
         i = parsed.next;
         if (i >= bytes.length) {
             throw new errors.ASN1Error("Malformed DURATION.");
         }
-        rejectZeroComponent(parsed, canonical);
+        previousWasZero = isZeroComponent(parsed);
         const unit: number = bytes[i++];
         if (parsed.fractional_part) {
             sawFraction = true;
@@ -203,6 +198,9 @@ function decodeDuration (bytes: Uint8Array, canonical: boolean = false): DURATIO
         }
     }
 
+    if (seenT && seen === 4) {
+        throw new errors.ASN1Error("Malformed DURATION: time designator has no components.");
+    }
     return new DURATION_EQUIVALENT(
         years, months, undefined, days, hours, minutes, seconds, fractional_part,
     );

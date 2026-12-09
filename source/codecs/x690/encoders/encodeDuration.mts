@@ -1,5 +1,15 @@
 import type { DURATION, INTEGER, OPTIONAL, SingleThreadUint8Array } from "../../../macros.mjs";
 
+const enum DurationUnit {
+    None,
+    Years,
+    Months,
+    Days,
+    Hours,
+    Minutes,
+    Seconds,
+}
+
 function toNumber (value: INTEGER | undefined): number | undefined {
     if (value === undefined) {
         return undefined;
@@ -44,6 +54,7 @@ function appendComponent (
     value: number | undefined,
     unit: number,
     fractional_part: OPTIONAL<{ number_of_digits: INTEGER; fractional_value: INTEGER }>,
+    leastSignificant: boolean,
 ): void {
     if (fractional_part) {
         appendUnsigned(out, value ?? 0);
@@ -51,7 +62,7 @@ function appendComponent (
         out.push(unit);
         return;
     }
-    if (!value) {
+    if (value === undefined || (value === 0 && !leastSignificant)) {
         return;
     }
     appendUnsigned(out, value);
@@ -61,7 +72,7 @@ function appendComponent (
 export default
 function encodeDuration (value: DURATION): SingleThreadUint8Array {
     const weeks: number | undefined = toNumber(value.weeks);
-    if (weeks) {
+    if (weeks !== undefined) {
         const out: number[] = [];
         appendUnsigned(out, weeks);
         if (value.fractional_part) {
@@ -77,6 +88,13 @@ function encodeDuration (value: DURATION): SingleThreadUint8Array {
     const hours: number | undefined = toNumber(value.hours);
     const minutes: number | undefined = toNumber(value.minutes);
     const seconds: number | undefined = toNumber(value.seconds);
+    let leastSignificant: DurationUnit = DurationUnit.None;
+    if (seconds !== undefined) leastSignificant = DurationUnit.Seconds;
+    else if (minutes !== undefined) leastSignificant = DurationUnit.Minutes;
+    else if (hours !== undefined) leastSignificant = DurationUnit.Hours;
+    else if (days !== undefined) leastSignificant = DurationUnit.Days;
+    else if (months !== undefined) leastSignificant = DurationUnit.Months;
+    else if (years !== undefined) leastSignificant = DurationUnit.Years;
     const frac = value.fractional_part;
     const fracOnSeconds: boolean = Boolean(frac) && (seconds !== undefined);
     const fracOnMinutes: boolean = Boolean(frac) && !fracOnSeconds && (minutes !== undefined);
@@ -90,21 +108,17 @@ function encodeDuration (value: DURATION): SingleThreadUint8Array {
         && (years !== undefined);
 
     const out: number[] = [];
-    appendComponent(out, years, 0x59, fracOnYears ? frac : undefined);
-    appendComponent(out, months, 0x4D, fracOnMonths ? frac : undefined);
-    appendComponent(out, days, 0x44, fracOnDays ? frac : undefined);
-    if (
-        hours
-        || minutes
-        || seconds
-        || fracOnHours
-        || fracOnMinutes
-        || fracOnSeconds
-    ) {
+    appendComponent(out, years, 0x59, fracOnYears ? frac : undefined, leastSignificant === DurationUnit.Years);
+    appendComponent(out, months, 0x4D, fracOnMonths ? frac : undefined, leastSignificant === DurationUnit.Months);
+    appendComponent(out, days, 0x44, fracOnDays ? frac : undefined, leastSignificant === DurationUnit.Days);
+    if (leastSignificant >= DurationUnit.Hours) {
         out.push(0x54);
     }
-    appendComponent(out, hours, 0x48, fracOnHours ? frac : undefined);
-    appendComponent(out, minutes, 0x4D, fracOnMinutes ? frac : undefined);
-    appendComponent(out, seconds, 0x53, fracOnSeconds ? frac : undefined);
+    appendComponent(out, hours, 0x48, fracOnHours ? frac : undefined, leastSignificant === DurationUnit.Hours);
+    appendComponent(out, minutes, 0x4D, fracOnMinutes ? frac : undefined, leastSignificant === DurationUnit.Minutes);
+    appendComponent(out, seconds, 0x53, fracOnSeconds ? frac : undefined, leastSignificant === DurationUnit.Seconds);
+    if (out.length === 0) {
+        out.push(0x54, 0x30, 0x53); // T0S
+    }
     return Uint8Array.from(out);
 }

@@ -213,6 +213,13 @@ of hours or minutes are converted to milliseconds; BER values without a timezone
 are interpreted in the local timezone, including JavaScript's handling of
 daylight-saving transitions. CER/DER require canonical fractional seconds.
 
+#### `DURATION`
+
+The least significant present component is retained even when zero, because it
+indicates the duration's accuracy. Other zero components are omitted in
+canonical encodings. For example, `1` minute and `0` seconds encode as
+`T1M0S`; a value with no components is encoded as `T0S`.
+
 #### Restricted strings and UTF-8
 
 NumericString, PrintableString, VisibleString, and IA5String reject characters

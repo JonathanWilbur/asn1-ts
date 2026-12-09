@@ -56,18 +56,18 @@ describe("durationToISOString()", () => {
         );
     });
 
-    it("omits zeroed components", () => {
+    it("retains the least significant zero component", () => {
         assert.equal(
             durationToISOString(new asn1.DURATION_EQUIVALENT(
                 0, 3, undefined, 0,
             )),
-            "P3M",
+            "P3M0D",
         );
         assert.equal(
             durationToISOString(new asn1.DURATION_EQUIVALENT(
                 undefined, undefined, 0,
             )),
-            "PT0S",
+            "P0W",
         );
     });
 
