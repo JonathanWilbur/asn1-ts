@@ -730,9 +730,10 @@ class DERElement extends X690Element {
             if (end > bytesLen) {
                 throw new errors.ASN1TruncationError("ASN.1 element was truncated.", this);
             }
+            // Buffer.slice returns a view; the Uint8Array implementation copies.
             this.value = (zeroCopy
                 ? bytes.subarray(cursor, end)
-                : bytes.slice(cursor, end)) as SingleThreadUint8Array;
+                : Uint8Array.prototype.slice.call(bytes, cursor, end)) as SingleThreadUint8Array;
             return end;
         }
 
@@ -780,7 +781,7 @@ class DERElement extends X690Element {
 
         this.value = (zeroCopy
             ? bytes.subarray(cursor, end)
-            : bytes.slice(cursor, end)) as SingleThreadUint8Array;
+            : Uint8Array.prototype.slice.call(bytes, cursor, end)) as SingleThreadUint8Array;
         return end;
     }
 

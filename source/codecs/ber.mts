@@ -721,9 +721,10 @@ class BERElement extends X690Element {
             if (end > bytesLen) {
                 throw new errors.ASN1TruncationError("ASN.1 element was truncated.", this);
             }
+            // Buffer.slice returns a view; the Uint8Array implementation copies.
             this.value = (zeroCopy
                 ? bytes.subarray(cursor, end)
-                : bytes.slice(cursor, end)) as SingleThreadUint8Array;
+                : Uint8Array.prototype.slice.call(bytes, cursor, end)) as SingleThreadUint8Array;
             return end;
         }
 
@@ -742,7 +743,7 @@ class BERElement extends X690Element {
                 if (bytes[sentinel] === 0x00 && bytes[sentinel + 1] === 0x00) {
                     this.value = (zeroCopy
                         ? bytes.subarray(startOfValue, sentinel)
-                        : bytes.slice(startOfValue, sentinel)) as SingleThreadUint8Array;
+                        : Uint8Array.prototype.slice.call(bytes, startOfValue, sentinel)) as SingleThreadUint8Array;
                     return sentinel + 2;
                 }
                 const child: BERElement = new BERElement();
@@ -784,7 +785,7 @@ class BERElement extends X690Element {
         const end: number = cursor + length;
         this.value = (zeroCopy
             ? bytes.subarray(cursor, end)
-            : bytes.slice(cursor, end)) as SingleThreadUint8Array;
+            : Uint8Array.prototype.slice.call(bytes, cursor, end)) as SingleThreadUint8Array;
         return end;
     }
 

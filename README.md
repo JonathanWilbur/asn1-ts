@@ -11,11 +11,21 @@ This library is published on both
 [jsr.io](https://jsr.io/@wildboar/asn1). You can install it via
 `npm install asn1-ts` or `npx jsr add @wildboar/asn1`. As of version 9.0.0 and
 above, this library is ESM only: no more CommonJS. There are no runtime
-dependencies. It is licensed under the MIT License.
+dependencies, and both the NPM and JSR packages are published with provenance.
+It is licensed under the MIT License.
 
 This library should work on NodeJS, Bun, and Deno, and it should compile with
 any reasonably new TypeScript version. If it does not work for you in these
 cases, please let me know!
+
+> [!NOTE]
+> In the next major release of this package, I will eliminate the usage
+> of the Node.js `Buffer` type. All of its functionality, as it is used in this
+> package, can be replaced by existing standard APIs, such as `Uint8Array`,
+> `TextEncoder`, `TextDecoder`, and `DataView`. The purpose of this is to make
+> this package runtime-independent ECMAScript with WHATWG Encoding support by
+> using the most narrow, universal subset of ECMAScript so that this package can
+> be used on any runtime that exists and will ever exist.
 
 **Table of Contents**
 
@@ -379,9 +389,10 @@ which don't really have much functionality other than `toString()` and `toJSON()
 
 ## AI Usage Statement
 
-The vast majority of code in this package was written by a human, but AI re-wrote
-some functions to improve performance, and added unit tests and benchmarks. A
-small amount of Cursor's tab completion AI contributed to this codebase.
+The vast majority of code in this package was written by a human, but AI
+re-wrote some functions to improve performance, fixed several bugs, and added
+unit tests and benchmarks. A small amount of Cursor's tab completion AI
+contributed to this codebase.
 
 The code that is written by AI is not blindly trusted. I review it with as much
 scrutiny as I would apply to a human's code. You can see for yourself in this

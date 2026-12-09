@@ -8,9 +8,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Copy Buffer input by default when decoding BER, CER, and DER elements.
 
 
 ## [11.5.4]
+
+In this release, I did a code review with OpenAI's Astra 6.2. It found 27 issues
+and I had it fix almost all of them (some were deemed not a problem or wontfix
+for various reasons). I reviewed them as thoroughly as I would a human's code.
+Without further ado:
 
 - Count Unicode characters when checking UTF8String size constraints.
 - Preserve the least significant zero component in DURATION values.
